@@ -11,14 +11,22 @@ namespace TheSingularityWorkshop.Renderer;
 /// dependency on the Renderer package. Additional rendering capabilities can arrive as
 /// separate MicroBundles without making the composition kernel aware of them.
 /// </remarks>
-#if WORKSHOP_USE_REPOSITORY_SOURCES
+#if WORKSHOP_USE_PORTABLE_MICROBUNDLE_DOMAIN
+public sealed class RendererMicroBundle : IMicroBundleResolvedConfiguration, IPortableMicroBundle
+#elif WORKSHOP_USE_REPOSITORY_SOURCES
 public sealed class RendererMicroBundle : IMicroBundle, IMicroBundleResolvedConfiguration
 #else
 public sealed class RendererMicroBundle : IMicroBundle
 #endif
 {
-    /// <summary>Stable ontology name for the core rendering capability family.</summary>
+    /// <summary>Stable provider ID retained for existing numeric MicroBundle consumers.</summary>
     public const string Ontology = "Renderer";
+
+    /// <summary>Canonical portable ontology identity for repository-backed composition.</summary>
+    public const string PortableOntology = "TheSingularityWorkshop.Renderer";
+
+    /// <summary>Exact artifact version represented by this capability.</summary>
+    public const string ArtifactVersion = "0.1.0-alpha.2";
 
     /// <summary>Stable identity of the core Renderer MicroBundle.</summary>
     public const ulong BundleId = 0x52454E4445520001UL;
@@ -28,7 +36,7 @@ public sealed class RendererMicroBundle : IMicroBundle
     {
         Descriptor = new MicroBundleDescriptor(
             BundleId,
-            "0.1.0-alpha.2",
+            ArtifactVersion,
             providers: [new MicroBundleProvider(Ontology)]);
 
         Dependencies = Array.Empty<MicroBundleDependencyRequest>();
@@ -51,6 +59,16 @@ public sealed class RendererMicroBundle : IMicroBundle
 
     /// <summary>Gets a value indicating whether the bundle has completed loading.</summary>
     public bool IsLoaded { get; private set; }
+
+#if WORKSHOP_USE_PORTABLE_MICROBUNDLE_DOMAIN
+    /// <inheritdoc />
+    public PortableMicroBundleReference PortableIdentity { get; } =
+        new(PortableOntology, ArtifactVersion);
+
+    /// <inheritdoc />
+    public IReadOnlyList<PortableMicroBundleDependency> PortableDependencies { get; } =
+        Array.Empty<PortableMicroBundleDependency>();
+#endif
 
     /// <inheritdoc />
     public void Load(IMicroBundleLoadContext context)
