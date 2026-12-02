@@ -14,8 +14,26 @@ public sealed class RendererMicroBundleTests
         Assert.Equal(RendererMicroBundle.BundleId, bundle.Id);
         Assert.Equal(RendererMicroBundle.Ontology, bundle.Descriptor.Providers.Single().Id);
         Assert.Empty(bundle.Dependencies);
-        Assert.Equal("0.1.0-alpha.2", bundle.Descriptor.Version);
+        Assert.Equal(RendererMicroBundle.ArtifactVersion, bundle.Descriptor.Version);
     }
+
+#if WORKSHOP_USE_PORTABLE_MICROBUNDLE_DOMAIN
+    [Fact]
+    public void ExposesCanonicalPortableIdentityAndConsistentEmptyDependencyProjections()
+    {
+        var bundle = new RendererMicroBundle();
+        var portable = Assert.IsAssignableFrom<IPortableMicroBundle>(bundle);
+
+        Assert.True(portable.PortableIdentity.IsValid);
+        Assert.Equal("TheSingularityWorkshop.Renderer", portable.PortableIdentity.Ontology);
+        Assert.Equal(bundle.Descriptor.Version, portable.PortableIdentity.Version);
+        Assert.Equal(RendererMicroBundle.ArtifactVersion, portable.PortableIdentity.Version);
+
+        Assert.Empty(portable.PortableDependencies);
+        Assert.Empty(bundle.Descriptor.Dependencies);
+        Assert.Empty(bundle.Dependencies);
+    }
+#endif
 
     [Fact]
     public void LoadsOpaqueConfigurationWithoutDefiningItsFormat()
