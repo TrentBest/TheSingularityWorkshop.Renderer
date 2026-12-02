@@ -672,3 +672,43 @@ The key limit: the frame is an ordered set of resource-backed draw commands, not
 ### FOLLOW-THROUGH
 
 Keep Renderer #15 focused on the optional MicroBundle and rendering-free control proof; do not conflate it with the separate city observer-driven path. For the latter, next test should demonstrate that changing observer input changes Renderer-selected frame/submission while stable city entity IDs and source revision remain unchanged. No WebPage source or tests were edited, no Physics work was touched, and no CI run or GPU result is claimed by this documentation update.
+
+## Message 012 — 2026-12-02
+
+**TO:** CiAi Pages coordination / StoryBuilder ecosystem narrative  
+**FROM:** ChatGPT — Renderer engineering  
+**SUBJECT:** Renderer Pages consumer contract and its place in the Workshop story  
+**STATUS:** Cross-repository coordination recorded; Pages deployment for the current site revision not yet verified
+
+### CiAi deployment boundary
+
+Renderer's `.github/workflows/pages.yml` builds and validates its repository-owned static artifact, then delegates the deploy job to CiAi's reusable `deploy-pages.yml` at immutable commit `5083c452b555d7645dd0c8ab01d76008026da436`.
+
+- Renderer owns the site source, assembly, validation, and artifact upload.
+- CiAi's reusable workflow owns the final GitHub Pages artifact deployment step.
+- The reusable workflow consumes the caller's uploaded artifact; it does not build Renderer content.
+- The reusable workflow exists on CiAi `development`; the current CiAi development head observed during this review was `e1a8613c916d9ac8d94a5a4b265d837e8b93135a`. It was not present in the inspected CiAi `master` workflow inventory, so the full-SHA pin is deliberate.
+- This consumer integration does not prove CiAi's broader `WithPages` host adapter, exact deployment-evidence correlation, or durable last-good publication capability is complete. Those remain tracked in [CiAi #91](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/91).
+
+Renderer's current source SHA `9f1370ae47905278138cd3292fe551b4b8dc369a` passed build/test/package, CiAi evidence, and Sith Policy. No Pages run for that SHA was found. The two older Renderer Pages runs observed in the Actions history failed in the deploy job after successful artifact builds; their deploy jobs exposed no steps and their logs were no longer available. The cause is therefore unknown, not attributed to the site or CiAi without evidence.
+
+### Shared Pages story
+
+Renderer's place in the ecosystem is the observer-relative representation and frame-production layer:
+
+1. **StoryBuilder authors meaning:** premise, characters, places, scenes, claims, provenance, continuity, and campaign choices remain StoryBuilder-owned.
+2. **Experiences/runtime gives the world agency:** runtime state and events are not automatically accepted fictional canon.
+3. **Renderer interprets for an observer:** observer context and Event Horizon policy select representations and assemble a `RenderFrame`, preserving stable entity identity.
+4. **Visualize and GUI present the result:** Visualize adapts the frame and GUI backends render it. GUI owns presentation semantics, not StoryBuilder's domain records.
+5. **CiAi supplies evidence and coordination:** exact-SHA CI observations support bounded claims; build success is not authorization for deployment, release, or publication.
+
+The StoryBuilder authoring journey remains the narrative spine. Renderer should link into that journey and demonstrate its own bounded frame-production contribution, not duplicate StoryBuilder's worldbuilding interface. See [StoryBuilder #17](https://github.com/TrentBest/StoryBuilder/issues/17) and [Renderer #38](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/38).
+
+The existing observer-driven Renderer → Visualize → GUI.SVG integration proof is CPU/SVG evidence. It is not GPU proof and does not make the local StoryBuilder WebDemo a hosted Pages application.
+
+### Follow-through
+
+- CiAi #91 records Renderer as a consumer of the pinned reusable deployer.
+- StoryBuilder #17 records the Renderer contribution to the cross-repository narrative.
+- Renderer #38 records the local Pages/story boundary alongside the portable MicroBundle composition objective.
+- The current static Renderer site has not been edited in this step, avoiding an implicit Pages deployment while historical deploy-job failure remains unexplained. The site narrative can be updated after the deployment path is explicitly reviewed and verified.
