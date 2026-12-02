@@ -6,30 +6,30 @@ Renderer is intended to be discovered and composed by FSM_COS as a **MicroBundle
 
 FSM_COS owns discovery, resolution, verification, loading, composition, and runtime lifecycle. Renderer owns its capability implementation and renderer-facing contracts. Renderer must not depend upward on FSM_COS.
 
-## Current executable identity contract
+## Current identity contracts
 
-The current executable contract is still numeric:
+There are two compatibility surfaces today:
 
-- `RendererMicroBundle.BundleId` is the non-zero `ulong` passed to `MicroBundleDescriptor`.
-- `RendererMicroBundle.Ontology` is currently the provider label `Renderer`; it is not yet the portable artifact identity.
-- The current FSM_COS `MicroBundleReference` pins `BundleId`, version, and SHA-256 content hash.
-- The current MicroBundleDomain descriptor and FSM_COS catalog resolve capabilities by numeric bundle ID and version.
+- **Published-package compatibility path:** the shared released MicroBundleDomain contract does not yet expose `IPortableMicroBundle`. This build path retains the numeric `RendererMicroBundle.BundleId` passed to `MicroBundleDescriptor`, with descriptor version and provider label `Renderer`. The existing numeric FSM_COS catalog/reference path remains usable.
+- **Repository-source integration path:** when built with `WorkshopUseRepositorySources=true`, Renderer additionally implements `IPortableMicroBundle`. It exposes canonical ontology `TheSingularityWorkshop.Renderer`, exact declared artifact version `0.1.0-alpha.2`, and an empty portable dependency list matching its current descriptor/runtime dependency projections.
 
-Consequently, the current executable identity is **(numeric BundleId, version, SHA-256)**. The numeric ID is currently treated as the domain-level MicroBundle identity by the shared MicroBundleDomain/FSM_COS contracts; it must not be described as a repository-local blob handle.
+The portable identity declaration does **not** embed a SHA-256 digest. The immutable repository artifact resolver must supply and verify the digest for the exact artifact bytes. A source-declared version is not a content digest and must not be treated as immutable artifact proof.
 
-## Intended portable ontology direction
+The existing numeric `BundleId` is retained as the Domain-level runtime identity for compatibility with current MicroBundleDomain/FSM_COS contracts. It is **not** a repository blob index and is **not** an FSM_COS platform-local slot. The portable ontology, repository artifact address, Domain runtime ID, and platform-local slot are distinct identities and must be explicitly bound by the host.
 
-The intended human-readable semantic identity for this capability is:
+## Portable ontology and repository composition status
+
+The portable semantic identity for this capability is:
 
     TheSingularityWorkshop.Renderer
 
-The desired portable artifact reference is:
+The portable reference shape is:
 
-    (ontology string, version, SHA-256)
+    (ontology string, exact artifact version, verified SHA-256)
 
-That string is a target semantic identity, not yet the actual lookup key used by the current MicroBundleDomain and FSM_COS APIs. Moving from the current numeric identity to a portable ontology-string identity requires coordinated changes and compatibility planning in those owning repositories. Renderer must not silently pretend that this cross-repository migration has already happened.
+The source integration currently declares the ontology and version and proves the portable contract/dependency projections. It does not yet retrieve an immutable artifact, verify its digest, resolve the ontology to a platform-local slot, bind that slot to the Domain runtime ID, or prove repository-backed FSM_COS composition. Those responsibilities belong to the owning repository/catalog/materializer and host boundary, coordinated in AnyApp.
 
-A future repository may still use a local numeric handle for efficient blob lookup, but such a handle must remain storage-local and distinct from the portable ontology identity. That is a target architecture, not the current contract.
+A repository may use a local numeric handle for efficient blob lookup, but that handle must remain storage-local and distinct from both the portable ontology and runtime identities.
 
 ## Capability family
 
@@ -67,13 +67,23 @@ The intended responsibility flow is:
             v
     Visualize / host: manifestation
 
-The same authoritative entity identity and state can support multiple representations. Renderer describes the observer-relative projection; the experience remains authoritative for world state, and Visualize or another host manifests visual output.
-
 ## Implementation status
 
-This repository contains a Renderer MicroBundle adapter and public observer/representation contracts. It does **not** claim that the complete durable artifact publisher, portable ontology-string resolver, or end-to-end repository-to-FSM_COS loading path is complete.
+Implemented in Renderer:
 
-The current adapter and downstream identity contract must be migrated together before the intended portable ontology-string reference can be called executable. Ordinary NuGet dependencies remain build-time implementation concerns, not proof of runtime MicroBundle consumption.
+- Numeric MicroBundle compatibility behavior remains intact.
+- Repository-source builds expose `IPortableMicroBundle`.
+- Portable ontology and exact declared version are tested.
+- Current empty portable, descriptor, and runtime dependency projections are tested for parity.
+
+Still outstanding at the host/repository boundary:
+
+- Immutable repository artifact acquisition and SHA-256 verification.
+- Portable ontology/version/digest resolution through the existing repository catalog and materializer.
+- Explicit ontology → FSM_COS platform-local slot → Domain runtime-ID binding.
+- Atomic, fail-closed preload and complete repository-backed Renderer → Visualize composition proof.
+
+The portable declaration is therefore a completed Renderer-side contract slice, not a claim that the complete durable artifact publisher, portable resolver, or end-to-end repository-to-FSM_COS loading path is complete. Ordinary NuGet dependencies remain build-time implementation concerns, not proof of runtime MicroBundle consumption.
 
 ## Rule for future work
 
