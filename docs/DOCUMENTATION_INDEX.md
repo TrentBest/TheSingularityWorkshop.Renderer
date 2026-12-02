@@ -61,6 +61,7 @@ Then browse the [Gallery](GALLERY.md), which links each visual to its recipe, so
 - **Implement a change:** read [Architecture](ARCHITECTURE.md), then the focused contract and tests listed in the [implementation map](THEORY_IMPLEMENTATION_MAP.md).
 - **Verify a claim:** run the linked sample/test and record revision, inputs, observed output, and limitations.
 - **Coordinate with another Workshop repository:** use [Coordination](COORDINATION.md) and the relevant repository-owned *LLM.md handoff; do not transfer source ownership silently.
+- **Understand the shared Workshop Pages story:** see [Coordination message 012](COORDINATION.md#message-012--2026-12-02) for Renderer’s bounded role and the CiAi deployment boundary.
 
 ## Coverage and limitations
 
