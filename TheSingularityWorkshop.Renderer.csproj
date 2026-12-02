@@ -33,6 +33,11 @@
     <DefineConstants>$(DefineConstants);WORKSHOP_USE_REPOSITORY_SOURCES</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(WorkshopUseRepositorySources)' == 'true'">
+    <!-- IPortableMicroBundle is a development-source contract until its package release is available. -->
+    <DefineConstants>$(DefineConstants);WORKSHOP_USE_PORTABLE_MICROBUNDLE_DOMAIN</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(WorkshopUseRepositorySources)' != 'true' and '$(WorkshopUseFsmApiRepositorySource)' != 'true'">
     <PackageReference Include="TheSingularityWorkshop.FSM_API" Version="1.0.13" />
   </ItemGroup>
