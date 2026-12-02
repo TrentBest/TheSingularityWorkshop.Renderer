@@ -11,7 +11,7 @@
 
 TheSingularityWorkshop.Renderer is a graphics-API-independent set of observer, representation, visibility, and computational-detail foundations. Its central idea is the **Event Horizon**: a boundary where the work needed to represent something can change with the observer and context.
 
-**[Theory textbook](docs/RENDERING_THEORY.md)** — teachable chapters from first principles to evidence · **[Gallery](docs/GALLERY.md)** — short visual index · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [Presentation handoff](docs/PRESENTATION_HANDOFF.md) — Renderer’s boundary with Visualize and GUI
+**[Theory textbook](docs/RENDERING_THEORY.md)** — teachable chapters from first principles to evidence · **[Gallery](docs/GALLERY.md)** — short visual index · [Detailed SVG proof guide](docs/SVG_LIVING_DOCUMENTATION.md) · [Presentation handoff](docs/PRESENTATION_HANDOFF.md) — Renderer’s boundary with Visualize and GUI · [Cinematic flight observer](docs/CINEMATIC_FLIGHT_OBSERVER.md) — cockpit-attached observer inputs, descent horizons, and continuity requirements
 
 ~~~mermaid
 flowchart TD
