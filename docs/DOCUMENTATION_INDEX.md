@@ -13,6 +13,7 @@ This is the map for learning, using, changing, and verifying Renderer. It follow
 - [Architecture and ownership](ARCHITECTURE.md) — responsibility boundaries and allowed dependency direction.
 - [Rendering model](RENDERING_MODEL.md) — stable identity and materialized representation.
 - [Presentation handoff](PRESENTATION_HANDOFF.md) — the platform-neutral frame boundary.
+- [Cinematic flight observer](CINEMATIC_FLIGHT_OBSERVER.md) — cockpit-attached observer inputs, descent horizons, continuity, and the boundary between Physics, Renderer, Visualize, and GUI.
 
 ## 02 — Why is it designed this way?
 
@@ -67,12 +68,12 @@ Then browse the [Gallery](GALLERY.md), which links each visual to its recipe, so
 - **Source-to-test mapping:** a focused map exists; it is not a complete generated API inventory.
 - **UML:** [the UML index](UML/README.md) explicitly identifies its audited slice and pending coverage. Full source-file/type coverage and automated freshness enforcement are not claimed.
 - **Living visuals:** see [SVG Living Documentation](SVG_LIVING_DOCUMENTATION.md) for provenance, regeneration commands, and what each artifact proves.
-- **Avatar footer asset:** the expected Avatar.jpg is not currently present in this branch; existing pages still use the hosted avatar fallback. This is a known standards gap, not a claim of compliance.
+- **Brand footer:** use the canonical Workshop branding image from `FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png`; do not substitute a maintainer avatar.
 
 ---
 
 <p align="center">
-  <img src="https://avatars.githubusercontent.com/u/16405167?v=4" width="48" alt="The Singularity Workshop maintainer avatar">
+  <img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" width="180" alt="The Singularity Workshop">
   <br>
   <a href="https://github.com/TrentBest">GitHub</a> · <a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer">Renderer</a> · <a href="RENDERING_THEORY.md">Theory</a>
 </p>
