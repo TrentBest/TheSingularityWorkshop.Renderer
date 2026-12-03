@@ -84,7 +84,7 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
             indexCount: 3,
             firstIndex: 0,
             baseVertex: 0,
-            expected,
+            representation: expected,
             entity: new RenderEntityId(1));
         var frame = new RenderFrame(
             new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
