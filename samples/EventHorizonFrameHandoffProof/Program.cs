@@ -161,7 +161,7 @@ static RenderFrame BuildFrame(Vector3 observerPosition, HorizonRepresentation re
         indexCount,
         firstIndex: 0,
         baseVertex: 0,
-        selected,
+        representation: selected,
         entity: new RenderEntityId(501));
 
     return new RenderFrame(
