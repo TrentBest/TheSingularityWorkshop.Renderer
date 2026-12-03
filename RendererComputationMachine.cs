@@ -127,8 +127,18 @@ public sealed class RendererComputationMachine : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
+        var previousRepresentation = CurrentRepresentation;
         _handle.Update(ProcessingGroup);
-        return CurrentRepresentation;
+        var currentRepresentation = CurrentRepresentation;
+
+        // Observe the FSM handle after its update rather than relying on FSM_API OnEnter
+        // callbacks, which are not consistently invoked for these transitions.
+        if (currentRepresentation != previousRepresentation)
+        {
+            LogStateEntry(_context, currentRepresentation);
+        }
+
+        return currentRepresentation;
     }
 
     /// <summary>Releases the FSM instance owned by this machine.</summary>
@@ -159,27 +169,27 @@ public sealed class RendererComputationMachine : IDisposable
                 processingGroup: ProcessingGroup)
             .State(
                 nameof(RepresentationTarget.Semantic),
-                onEnter: context => LogStateEntry(context, RepresentationTarget.Semantic),
+                onEnter: null,
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Aggregate),
-                onEnter: context => LogStateEntry(context, RepresentationTarget.Aggregate),
+                onEnter: null,
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Distant),
-                onEnter: context => LogStateEntry(context, RepresentationTarget.Distant),
+                onEnter: null,
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Near),
-                onEnter: context => LogStateEntry(context, RepresentationTarget.Near),
+                onEnter: null,
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Interactive),
-                onEnter: context => LogStateEntry(context, RepresentationTarget.Interactive),
+                onEnter: null,
                 onUpdate: null,
                 onExit: null)
             .WithInitialState(nameof(RepresentationTarget.Semantic))
