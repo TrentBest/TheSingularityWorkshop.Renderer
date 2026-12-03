@@ -109,6 +109,73 @@ public sealed class ObserverRepresentationPolicy
     }
 
     /// <summary>
+    /// Selects a horizon while applying a caller-supplied hysteresis band around the boundary
+    /// adjacent to the previously selected horizon.
+    /// </summary>
+    /// <param name="distance">Distance from the observer in world units.</param>
+    /// <param name="currentHorizon">Previously selected horizon, or null when there is no prior selection.</param>
+    /// <param name="hysteresisDistance">Non-negative distance margin required before changing horizons.</param>
+    /// <returns>The retained prior rule while inside its hysteresis band; otherwise the distance-selected rule.</returns>
+    /// <remarks>
+    /// State remains with the caller: this method does not remember observers or entities. When
+    /// moving outward, the current horizon is retained until distance exceeds its maximum plus
+    /// the margin. When moving inward, it is retained until distance falls below the preceding
+    /// horizon boundary minus the margin. A zero margin is equivalent to ordinary distance selection.
+    /// </remarks>
+    public ObserverRepresentationDecision Select(
+        double distance,
+        EventHorizon? currentHorizon,
+        double hysteresisDistance)
+    {
+        if (double.IsNaN(hysteresisDistance) ||
+            double.IsInfinity(hysteresisDistance) ||
+            hysteresisDistance < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(hysteresisDistance));
+        }
+
+        var distanceDecision = Select(distance);
+        if (currentHorizon is null || hysteresisDistance == 0)
+            return distanceDecision;
+
+        if (!_ruleByHorizon.TryGetValue(currentHorizon, out var currentRule))
+        {
+            throw new ArgumentException(
+                "The current horizon must be one of this policy's configured horizons.",
+                nameof(currentHorizon));
+        }
+
+        var currentIndex = Array.IndexOf(_horizons, currentHorizon);
+        var selectedIndex = Array.IndexOf(_horizons, distanceDecision.Horizon);
+        if (selectedIndex == currentIndex)
+            return distanceDecision;
+
+        if (selectedIndex > currentIndex)
+        {
+            // Moving outward: do not leave the current horizon until its upper
+            // boundary has been crossed by the configured margin.
+            if (distance <= currentHorizon.MaximumDistance + hysteresisDistance)
+            {
+                return new ObserverRepresentationDecision(
+                    distance, currentRule.Horizon, currentRule.Representation);
+            }
+        }
+        else
+        {
+            // Moving inward: do not enter the preceding horizon until its upper
+            // boundary has been crossed inward by the configured margin.
+            var inwardBoundary = _horizons[currentIndex - 1].MaximumDistance;
+            if (distance >= inwardBoundary - hysteresisDistance)
+            {
+                return new ObserverRepresentationDecision(
+                    distance, currentRule.Horizon, currentRule.Representation);
+            }
+        }
+
+        return distanceDecision;
+    }
+
+    /// <summary>
     /// Selects using distance while honoring a caller-supplied minimum representation requirement.
     /// </summary>
     /// <param name="distance">Distance from the observer in world units.</param>
