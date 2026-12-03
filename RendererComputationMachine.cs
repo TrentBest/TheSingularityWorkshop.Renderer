@@ -68,6 +68,12 @@ public sealed class RendererComputationContext : IStateContext
 
     /// <summary>Gets or sets whether this computation context remains active.</summary>
     public bool IsValid { get; set; } = true;
+
+    /// <summary>Raised whenever this context activates a representation.</summary>
+    public event Action<RepresentationTarget, string>? RepresentationEntered;
+
+    internal void NotifyRepresentationEntered(RepresentationTarget representation) =>
+        RepresentationEntered?.Invoke(representation, Name);
 }
 
 /// <summary>
@@ -226,6 +232,7 @@ public sealed class RendererComputationMachine : IDisposable
         RepresentationTarget representation)
     {
         var context = (RendererComputationContext)stateContext;
+        context.NotifyRepresentationEntered(representation);
         Console.WriteLine(
             $"Renderer representation entered: {representation}; context='{context.Name}'.");
     }
