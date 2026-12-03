@@ -138,6 +138,73 @@ public sealed class ObserverRepresentationPolicyTests
         Assert.Throws<ArgumentOutOfRangeException>(() => CreatePolicy().Select(distance));
     }
 
+    [Fact]
+    public void Select_WithHysteresisRetainsCurrentHorizonUntilCrossingOutwardMargin()
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out var near, out _);
+
+        var insideBand = policy.Select(distance: 5.9, currentHorizon: near, hysteresisDistance: 1);
+        var beyondBand = policy.Select(distance: 6.01, currentHorizon: near, hysteresisDistance: 1);
+
+        Assert.Same(near, insideBand.Horizon);
+        Assert.Equal(RepresentationTarget.Near, insideBand.Representation);
+        Assert.Equal(RepresentationTarget.Distant, beyondBand.Representation);
+    }
+
+    [Fact]
+    public void Select_WithHysteresisRetainsCurrentHorizonUntilCrossingInwardMargin()
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out _, out var distant);
+
+        var insideBand = policy.Select(distance: 4.1, currentHorizon: distant, hysteresisDistance: 1);
+        var beyondBand = policy.Select(distance: 3.99, currentHorizon: distant, hysteresisDistance: 1);
+
+        Assert.Same(distant, insideBand.Horizon);
+        Assert.Equal(RepresentationTarget.Distant, insideBand.Representation);
+        Assert.Equal(RepresentationTarget.Near, beyondBand.Representation);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Select_WithHysteresisRejectsInvalidMargin(double hysteresisDistance)
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out var near, out _);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            policy.Select(5, near, hysteresisDistance));
+    }
+
+    [Fact]
+    public void Select_WithHysteresisRejectsHorizonFromAnotherPolicy()
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out _, out _);
+        var foreignHorizon = new EventHorizon("Foreign", 5, 1);
+
+        Assert.Throws<ArgumentException>(() => policy.Select(5, foreignHorizon, 1));
+    }
+
+    private static ObserverRepresentationPolicy CreatePolicyWithHysteresisHorizons(
+        out EventHorizon near,
+        out EventHorizon distant)
+    {
+        var interactive = new EventHorizon("Interactive", 1, 10);
+        near = new EventHorizon("Near", 5, 8);
+        distant = new EventHorizon("Distant", 15, 4);
+        var aggregate = new EventHorizon("Aggregate", 30, 2);
+        var semantic = new EventHorizon("Semantic", 100, 1);
+
+        return new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(interactive, RepresentationTarget.Interactive),
+            new RepresentationHorizonRule(near, RepresentationTarget.Near),
+            new RepresentationHorizonRule(distant, RepresentationTarget.Distant),
+            new RepresentationHorizonRule(aggregate, RepresentationTarget.Aggregate),
+            new RepresentationHorizonRule(semantic, RepresentationTarget.Semantic)
+        ]);
+    }
+
     private static ObserverRepresentationPolicy CreatePolicy() => new(
     [
         new RepresentationHorizonRule(
