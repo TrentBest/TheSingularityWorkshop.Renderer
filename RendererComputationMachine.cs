@@ -99,6 +99,9 @@ public sealed class RendererComputationMachine : IDisposable
         _context = context;
         EnsureDefinition();
         _handle = FSMApi.Create.CreateInstance(DefinitionName, _context, ProcessingGroup);
+        // FSM_API does not invoke OnEnter for the initial state when an instance is created.
+        // Emit the initial activation explicitly so every active representation has entry evidence.
+        LogStateEntry(_context, RepresentationTarget.Semantic);
     }
 
     /// <summary>Gets the computation context managed by this machine.</summary>
