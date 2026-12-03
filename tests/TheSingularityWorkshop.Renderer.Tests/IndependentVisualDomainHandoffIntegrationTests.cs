@@ -135,7 +135,7 @@ public sealed class IndependentVisualDomainHandoffIntegrationTests
             SourceId = sourceId
         });
         handoff.Stage(new HorizonRepresentation(
-            "near-candidate", "Near", sourceRevision, observerRevision, true, true)
+            "near-candidate", "Near", sourceRevision, observerRevision, false, false)
         {
             SourceId = sourceId
         });
@@ -157,6 +157,11 @@ public sealed class IndependentVisualDomainHandoffIntegrationTests
         Assert.True(geometry.TryBeginRefresh(Epoch.AddMilliseconds(4), out var currentTicket));
         Assert.True(geometry.TryCompleteRefresh(currentTicket, Epoch.AddMilliseconds(5)));
         Assert.All(domains, bucket => Assert.True(bucket.HasValidRepresentation));
+        Assert.True(handoff.UpdatePending(
+            "near-candidate",
+            isReady: true,
+            coversObserverView: true,
+            observerRevision: observerRevision));
         Assert.True(handoff.TryCommit(sourceRevision, observerRevision));
         Assert.Equal("near-candidate", handoff.Snapshot.Current.Id);
     }
