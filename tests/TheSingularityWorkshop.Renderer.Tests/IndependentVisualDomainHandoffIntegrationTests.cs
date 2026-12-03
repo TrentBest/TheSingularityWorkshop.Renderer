@@ -110,4 +110,55 @@ public sealed class IndependentVisualDomainHandoffIntegrationTests
         public EventHorizonBucket Bucket { get; } = bucket;
         public BucketRefreshTicket Ticket { get; set; }
     }
+
+    [Fact]
+    public void StaleRefreshInOneDomainCannotSatisfyHandoffReadiness()
+    {
+        const long sourceRevision = 4;
+        const long observerRevision = 21;
+        const string sourceId = "world:tree-1";
+        var horizon = new EventHorizon("Near", 100, 30);
+        var domains = new[] { "Geometry", "Motion", "Lighting", "Shadows", "Effects", "Population" }
+            .Select((name, index) => new EventHorizonBucket(name, horizon, 30 + index))
+            .ToArray();
+
+        foreach (var bucket in domains)
+        {
+            bucket.SetSourceRevision(sourceRevision);
+            Assert.True(bucket.TryBeginRefresh(Epoch, out var initialTicket));
+            Assert.True(bucket.TryCompleteRefresh(initialTicket, Epoch.AddMilliseconds(1)));
+        }
+
+        var handoff = new HorizonRepresentationHandoff(new HorizonRepresentation(
+            "distant-current", "Distant", sourceRevision, observerRevision, true, true)
+        {
+            SourceId = sourceId
+        });
+        handoff.Stage(new HorizonRepresentation(
+            "near-candidate", "Near", sourceRevision, observerRevision, true, true)
+        {
+            SourceId = sourceId
+        });
+
+        // A geometry refresh begins, then a second invalidation supersedes its ticket.
+        // The other five domains remain independently reusable.
+        var geometry = domains[0];
+        geometry.MarkDirty(BucketDirtyReason.ObserverChanged);
+        Assert.True(geometry.TryBeginRefresh(Epoch.AddMilliseconds(2), out var staleTicket));
+        geometry.MarkDirty(BucketDirtyReason.ResourceChanged);
+
+        Assert.False(geometry.TryCompleteRefresh(staleTicket, Epoch.AddMilliseconds(3)));
+        Assert.False(geometry.HasValidRepresentation);
+        Assert.All(domains.Skip(1), bucket => Assert.True(bucket.HasValidRepresentation));
+        Assert.False(handoff.TryCommit(sourceRevision, observerRevision));
+        Assert.Equal("distant-current", handoff.Snapshot.Current.Id);
+
+        // Only the current generation can restore geometry readiness.
+        Assert.True(geometry.TryBeginRefresh(Epoch.AddMilliseconds(4), out var currentTicket));
+        Assert.True(geometry.TryCompleteRefresh(currentTicket, Epoch.AddMilliseconds(5)));
+        Assert.All(domains, bucket => Assert.True(bucket.HasValidRepresentation));
+        Assert.True(handoff.TryCommit(sourceRevision, observerRevision));
+        Assert.Equal("near-candidate", handoff.Snapshot.Current.Id);
+    }
+
 }
