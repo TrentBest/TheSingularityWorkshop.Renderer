@@ -150,27 +150,27 @@ public sealed class RendererComputationMachine : IDisposable
                 processingGroup: ProcessingGroup)
             .State(
                 nameof(RepresentationTarget.Semantic),
-                onEnter: null,
+                onEnter: context => LogStateEntry(context, RepresentationTarget.Semantic),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Aggregate),
-                onEnter: null,
+                onEnter: context => LogStateEntry(context, RepresentationTarget.Aggregate),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Distant),
-                onEnter: null,
+                onEnter: context => LogStateEntry(context, RepresentationTarget.Distant),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Near),
-                onEnter: null,
+                onEnter: context => LogStateEntry(context, RepresentationTarget.Near),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Interactive),
-                onEnter: null,
+                onEnter: context => LogStateEntry(context, RepresentationTarget.Interactive),
                 onUpdate: null,
                 onExit: null)
             .WithInitialState(nameof(RepresentationTarget.Semantic))
@@ -216,6 +216,15 @@ public sealed class RendererComputationMachine : IDisposable
                 context => ShouldTransition(context, RepresentationTarget.Near))
             .BuildDefinition();
         }
+    }
+
+    private static void LogStateEntry(
+        IStateContext stateContext,
+        RepresentationTarget representation)
+    {
+        var context = (RendererComputationContext)stateContext;
+        Console.WriteLine(
+            $"Renderer representation entered: {representation}; context='{context.Name}'.");
     }
 
     private static bool ShouldTransition(
