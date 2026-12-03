@@ -32,6 +32,39 @@ public sealed class RendererComputationMachineTests
     }
 
     [Fact]
+    public void RepresentationStateEntriesLogRepresentationAndContext()
+    {
+        var originalOutput = Console.Out;
+        using var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+
+            var context = new RendererComputationContext("Tree-Logging");
+            using var machine = new RendererComputationMachine(context);
+
+            foreach (var representation in Enum.GetValues<RepresentationTarget>())
+            {
+                context.DesiredRepresentation = representation;
+                Assert.Equal(representation, machine.Advance());
+            }
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+        }
+
+        var log = output.ToString();
+        foreach (var representation in Enum.GetValues<RepresentationTarget>())
+        {
+            Assert.Contains(
+                $"Renderer representation entered: {representation}; context='Tree-Logging'.",
+                log);
+        }
+    }
+
+    [Fact]
     public void ContextRequiresAName()
     {
         Assert.Throws<ArgumentException>(
