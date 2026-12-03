@@ -99,7 +99,6 @@ public sealed class IndependentVisualDomainHandoffIntegrationTests
 
     private static void Complete(PreparedBucketPipelineExecution execution)
     {
-        Assert.Equal(PreparedBucketPipelineExecutionState.Executing, execution.Advance());
         Assert.Equal(PreparedBucketPipelineExecutionState.Finalization, execution.Advance());
         Assert.Equal(PreparedBucketPipelineExecutionState.Completed, execution.Advance());
         Assert.True(execution.IsFinalized);
