@@ -61,7 +61,7 @@ public sealed class IndependentVisualDomainHandoffIntegrationTests
 
         Complete(shadows);
         Assert.All(domains, domain => Assert.True(domain.Bucket.HasValidRepresentation));
-        Assert.Equal(1, domains.Sum(domain => domain.Bucket.Metrics.AcceptedRefreshes));
+        Assert.Equal(6, domains.Sum(domain => domain.Bucket.Metrics.AcceptedRefreshes));
 
         // Resource readiness is not geometric coverage. A moved/reprojected view must
         // be explicitly covered at the current observer revision before promotion.
