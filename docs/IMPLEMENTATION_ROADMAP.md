@@ -49,7 +49,7 @@ These are baseline statements to preserve and verify against implementation and 
 
 - [ ] Define the minimum observer and candidate-entity input contracts, including coordinate frame, units, validity, and missing/unknown data.
 - [ ] Specify the policy result explicitly: selected horizon/representation, decision reason, cadence or due-work policy, and relevant invalidation/refresh information.
-- [x] Add a distance-only `RepresentationHorizonRule`/`ObserverRepresentationPolicy` bridge and retain the selected horizon identity for downstream bucket lookup. Boundary, ordering, invalid-input, and far-range fallback behavior are covered by tests; non-distance signals and hysteresis remain open.
+- [x] Add a distance-only `RepresentationHorizonRule`/`ObserverRepresentationPolicy` bridge and retain the selected horizon identity for downstream bucket lookup. Boundary, ordering, invalid-input, and far-range fallback behavior are covered by tests. Caller-supplied hysteresis margins now have focused inward/outward boundary tests; non-distance signals remain open.
 - [ ] Test boundary values, invalid inputs, ties, policy overrides, and non-distance signals such as visibility, observer intent, semantic importance, interaction state, and budget.
 - [ ] Implement and test hysteresis/temporal stability so small observer movements do not cause repeated promotion/demotion.
 - [ ] Verify that distance is never treated as a hard visibility cutoff: distant context can remain observable at lower cost.
@@ -76,7 +76,7 @@ These are baseline statements to preserve and verify against implementation and 
 
 - [ ] Build a minimal deterministic workload with entities, one or more observers, several representation choices, and configurable horizon policy.
 - [ ] Run the actual selection → FSM-backed representation state → scheduled evaluation → selected output path.
-- [x] Establish a first cross-repository CPU proof from Renderer distance/horizon selection and FSM representation state through `RenderFrame`, the Visualize adapter, `Visualizer`, and GUI.SVG. See [Visualize integration proof PR #12](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/pull/12). This proof does not yet include bucket scheduling and does not satisfy the full Priority 3 exit criteria.
+- [x] Establish a cross-repository CPU proof from Renderer observer selection, FSM-backed coordinator, bucket refresh ticket, and `HorizonRepresentationHandoff` through `RenderFrame`, `RendererFrameAdapter`, `Visualizer`, and GUI.SVG. The [Visualize observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) renders both the retained old representation during preparation and the committed replacement. This is a deterministic synthetic fixture, not a real world-source integration, native presentation, or GPU proof; it does not satisfy the full Priority 3 exit criteria.
 - [ ] Demonstrate promotion and demotion while preserving entity identity and authoritative state.
 - [ ] Report work requested, work performed, work reused/avoided, allocation, and time per stage.
 - [ ] Include a baseline that performs comparable work without observer-relative reduction.
@@ -118,8 +118,8 @@ SVG is valuable because it can be both a compact artifact and a visible, inspect
 
 - [x] Add a runnable .NET living-documentation sample that advances real `RendererComputationMachine` instances through FSM_API and emits the resulting representation states as SVG. The SVG pulse is presentation-only; the state values are runtime outputs.
 - [x] Add a visual architecture explainer for observer → Event Horizons → independent buckets → RenderFrame/host, with explicit labeling that it is conceptual animation rather than runtime telemetry.
-- [ ] Use the existing Visualize → GUI.SVG proof as the reference pattern: real C# scene/frame data enters a public API, then an adapter emits SVG.
-- [ ] Extend the first proof to consume actual Renderer outputs—observer context, horizon/bucket membership, representation decisions, cadence/refresh state, and selected draw commands as integration matures.
+- [x] Use the Visualize → GUI.SVG proof as the reference pattern: Renderer coordinator/handoff output enters the public `RenderFrame` API, then `RendererFrameAdapter` and Visualize emit pending and committed CPU/SVG artifacts.
+- [ ] Extend the current minimal handoff proof to consume a real consumer-owned source snapshot and resource catalog, plus multi-domain bucket membership, cadence, invalidation, and selected draw commands as integration matures.
 - [ ] Keep Renderer independent of GUI.SVG and Visualize. Put SVG conversion in an adapter/consumer.
 - [ ] Color-code the data and API handoff: source/model inputs, actual public API consumption, and SVG manifestation must be visually distinguishable.
 - [ ] Generate committed SVG artifacts from reproducible C# proof programs and have CI regenerate/compare them. The first FSM-state snapshot now has a generator and a CI freshness check; extend the same pattern to frame commands and richer observer workloads. Label hand-authored or browser-only animation as illustrative.
@@ -163,7 +163,7 @@ SVG is valuable because it can be both a compact artifact and a visible, inspect
 2. **Close correctness gaps** in Event Horizon selection, bucket migration, invalidation, and temporal stability.
 3. **Prove one end-to-end CPU path** and measure avoided work against a baseline.
 4. **Stabilize the neutral frame contract** and benchmark command production.
-5. **Extend the FSM-backed SVG snapshot** to show real observer decisions and selected frame commands, then connect the proof to Visualize → GUI.SVG.
+5. **Extend the existing Visualize → GUI.SVG handoff proof** from its synthetic fixture to a real consumer-owned source snapshot, then advance from CPU/SVG artifacts to a separately evidenced native/GPU backend.
 6. **Use benchmark results** to prioritize reconstruction, visibility, scheduling, and scaling improvements.
 7. **Integrate and package** only after contracts, tests, generated evidence, and docs agree.
 
