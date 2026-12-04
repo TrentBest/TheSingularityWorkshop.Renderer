@@ -32,11 +32,11 @@ public sealed class ObserverRepresentationCoordinatorTests
         using (coordinator)
         {
             var now = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
-            var initial = coordinator.Evaluate(9.5, 1, 1, now);
+            var initial = coordinator.Evaluate(0.95, 1, 1, now);
             Assert.Equal(RepresentationTarget.Interactive, initial.Decision.Representation);
 
             var withinMargin = coordinator.Evaluate(
-                distance: 10.5,
+                distance: 1.5,
                 sourceRevision: 1,
                 observerRevision: 1,
                 now: now.AddMilliseconds(1),
@@ -47,7 +47,7 @@ public sealed class ObserverRepresentationCoordinatorTests
             Assert.Equal("bucket-Interactive", withinMargin.Bucket.Name);
 
             var beyondMargin = coordinator.Evaluate(
-                distance: 11.01,
+                distance: 2.01,
                 sourceRevision: 1,
                 observerRevision: 1,
                 now: now.AddMilliseconds(2),
