@@ -69,6 +69,8 @@ public sealed class RendererComputationContext : IStateContext
     /// <summary>Gets or sets whether this computation context remains active.</summary>
     public bool IsValid { get; set; } = true;
 
+    internal RepresentationTarget? LastLoggedRepresentation { get; set; }
+
     /// <summary>Raised whenever this context activates a representation.</summary>
     public event Action<RepresentationTarget, string>? RepresentationEntered;
 
@@ -169,27 +171,27 @@ public sealed class RendererComputationMachine : IDisposable
                 processingGroup: ProcessingGroup)
             .State(
                 nameof(RepresentationTarget.Semantic),
-                onEnter: null,
+                onEnter: stateContext => LogStateEntry(stateContext, RepresentationTarget.Semantic),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Aggregate),
-                onEnter: null,
+                onEnter: stateContext => LogStateEntry(stateContext, RepresentationTarget.Aggregate),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Distant),
-                onEnter: null,
+                onEnter: stateContext => LogStateEntry(stateContext, RepresentationTarget.Distant),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Near),
-                onEnter: null,
+                onEnter: stateContext => LogStateEntry(stateContext, RepresentationTarget.Near),
                 onUpdate: null,
                 onExit: null)
             .State(
                 nameof(RepresentationTarget.Interactive),
-                onEnter: null,
+                onEnter: stateContext => LogStateEntry(stateContext, RepresentationTarget.Interactive),
                 onUpdate: null,
                 onExit: null)
             .WithInitialState(nameof(RepresentationTarget.Semantic))
@@ -242,6 +244,15 @@ public sealed class RendererComputationMachine : IDisposable
         RepresentationTarget representation)
     {
         var context = (RendererComputationContext)stateContext;
+        // FSM_API versions/paths may omit an OnEnter notification for initial activation
+        // or a transition. Advance() supplies a deterministic fallback; deduplicate it
+        // against the callback so each actual entry is observable exactly once.
+        if (context.LastLoggedRepresentation == representation)
+        {
+            return;
+        }
+
+        context.LastLoggedRepresentation = representation;
         context.NotifyRepresentationEntered(representation);
         Console.WriteLine(
             $"Renderer representation entered: {representation}; context='{context.Name}'.");
