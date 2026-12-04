@@ -101,6 +101,8 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
     /// <param name="now">Deterministic time used for bucket cadence checks.</param>
     /// <param name="minimumRepresentation">Optional caller-supplied floor for representation detail, such as an interaction or inspection requirement.</param>
     /// <param name="bucketName">Name of the bucket within the selected horizon. May be omitted only when that horizon has exactly one bucket.</param>
+    /// <param name="currentHorizon">Previously selected horizon supplied by the observer owner for hysteresis; null for stateless selection.</param>
+    /// <param name="hysteresisDistance">Non-negative distance margin for retaining the previous horizon.</param>
     /// <returns>A decision and either a refresh ticket or confirmation that valid cached output can be reused.</returns>
     public ObserverRepresentationEvaluation Evaluate(
         double distance,
@@ -108,47 +110,31 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
         long observerRevision,
         DateTimeOffset now,
         RepresentationTarget? minimumRepresentation = null,
-        string? bucketName = null)
+        string? bucketName = null,
+        EventHorizon? currentHorizon = null,
+        double hysteresisDistance = 0)
     {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
+            if (currentHorizon is not null || hysteresisDistance != 0)
+            {
+                if (minimumRepresentation.HasValue)
+                {
+                    throw new ArgumentException(
+                        "Hysteresis selection and a minimum representation requirement cannot be combined in one evaluation.",
+                        nameof(minimumRepresentation));
+                }
+
+                var hysteresisDecision = _policy.Select(distance, currentHorizon, hysteresisDistance);
+                return EvaluateDecision(hysteresisDecision, sourceRevision, observerRevision, now, bucketName);
+            }
+
             var decision = minimumRepresentation is { } minimum
                 ? _policy.Select(distance, minimum)
                 : _policy.Select(distance);
-            var bucket = SelectBucket(decision.Horizon, bucketName);
-            var machine = _machinesByBucket[bucket];
-
-            bucket.SetSourceRevision(sourceRevision);
-            if (_observerRevisionByBucket.TryGetValue(bucket, out var previousObserverRevision) &&
-                previousObserverRevision != observerRevision)
-            {
-                bucket.MarkDirty(BucketDirtyReason.ObserverChanged);
-            }
-
-            _observerRevisionByBucket[bucket] = observerRevision;
-            machine.Context.DesiredRepresentation = decision.Representation;
-            var activeRepresentation = machine.Advance();
-            _lastActiveRepresentation = activeRepresentation;
-
-            if (bucket.TryBeginRefresh(now, out var ticket))
-            {
-                return new ObserverRepresentationEvaluation(
-                    decision,
-                    activeRepresentation,
-                    bucket,
-                    ticket,
-                    CanReuseCachedRepresentation: false);
-            }
-
-            var canReuse = bucket.TryRecordReuse();
-            return new ObserverRepresentationEvaluation(
-                decision,
-                activeRepresentation,
-                bucket,
-                RefreshTicket: null,
-                CanReuseCachedRepresentation: canReuse);
+            return EvaluateDecision(decision, sourceRevision, observerRevision, now, bucketName);
         }
     }
 
@@ -164,6 +150,47 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
             foreach (var machine in _machinesByBucket.Values)
                 machine.Dispose();
         }
+    }
+
+    private ObserverRepresentationEvaluation EvaluateDecision(
+        ObserverRepresentationDecision decision,
+        long sourceRevision,
+        long observerRevision,
+        DateTimeOffset now,
+        string? bucketName)
+    {
+        var bucket = SelectBucket(decision.Horizon, bucketName);
+        var machine = _machinesByBucket[bucket];
+
+        bucket.SetSourceRevision(sourceRevision);
+        if (_observerRevisionByBucket.TryGetValue(bucket, out var previousObserverRevision) &&
+            previousObserverRevision != observerRevision)
+        {
+            bucket.MarkDirty(BucketDirtyReason.ObserverChanged);
+        }
+
+        _observerRevisionByBucket[bucket] = observerRevision;
+        machine.Context.DesiredRepresentation = decision.Representation;
+        var activeRepresentation = machine.Advance();
+        _lastActiveRepresentation = activeRepresentation;
+
+        if (bucket.TryBeginRefresh(now, out var ticket))
+        {
+            return new ObserverRepresentationEvaluation(
+                decision,
+                activeRepresentation,
+                bucket,
+                ticket,
+                CanReuseCachedRepresentation: false);
+        }
+
+        var canReuse = bucket.TryRecordReuse();
+        return new ObserverRepresentationEvaluation(
+            decision,
+            activeRepresentation,
+            bucket,
+            RefreshTicket: null,
+            CanReuseCachedRepresentation: canReuse);
     }
 
     private EventHorizonBucket SelectBucket(EventHorizon horizon, string? bucketName)
