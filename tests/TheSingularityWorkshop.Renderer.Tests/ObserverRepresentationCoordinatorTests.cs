@@ -26,6 +26,41 @@ public sealed class ObserverRepresentationCoordinatorTests
     }
 
     [Fact]
+    public void Evaluate_AppliesCallerSuppliedHysteresisBeforeSelectingBucketAndAdvancingFsm()
+    {
+        var (coordinator, _) = CreateCoordinator("observer-hysteresis-integration");
+        using (coordinator)
+        {
+            var now = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+            var initial = coordinator.Evaluate(9.5, 1, 1, now);
+            Assert.Equal(RepresentationTarget.Interactive, initial.Decision.Representation);
+
+            var withinMargin = coordinator.Evaluate(
+                distance: 10.5,
+                sourceRevision: 1,
+                observerRevision: 1,
+                now: now.AddMilliseconds(1),
+                currentHorizon: initial.Decision.Horizon,
+                hysteresisDistance: 1);
+
+            Assert.Equal(RepresentationTarget.Interactive, withinMargin.Decision.Representation);
+            Assert.Equal("bucket-Interactive", withinMargin.Bucket.Name);
+
+            var beyondMargin = coordinator.Evaluate(
+                distance: 11.01,
+                sourceRevision: 1,
+                observerRevision: 1,
+                now: now.AddMilliseconds(2),
+                currentHorizon: withinMargin.Decision.Horizon,
+                hysteresisDistance: 1);
+
+            Assert.Equal(RepresentationTarget.Near, beyondMargin.Decision.Representation);
+            Assert.Equal("bucket-Near", beyondMargin.Bucket.Name);
+            Assert.Equal(RepresentationTarget.Near, beyondMargin.ActiveRepresentation);
+        }
+    }
+
+    [Fact]
     public void Evaluate_AppliesMinimumRepresentationAndSelectsItsBucket()
     {
         var (coordinator, _) = CreateCoordinator("observer-minimum-representation");
