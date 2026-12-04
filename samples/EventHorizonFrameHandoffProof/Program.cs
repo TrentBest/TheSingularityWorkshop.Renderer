@@ -2,7 +2,7 @@ using System.Numerics;
 using TheSingularityWorkshop.Renderer;
 
 const string sourceId = "survey-drone-501";
-const long sourceRevision = 1;
+const long initialSourceRevision = 1;
 var epoch = new DateTimeOffset(2026, 12, 3, 8, 0, 0, TimeSpan.Zero);
 
 var horizons = new[]
@@ -29,7 +29,7 @@ using var coordinator = new ObserverRepresentationCoordinator(
 var handoff = new HorizonRepresentationHandoff(new HorizonRepresentation(
     "initial-semantic",
     nameof(RepresentationTarget.Semantic),
-    sourceRevision,
+    initialSourceRevision,
     ObserverRevision: 1,
     IsReady: true,
     CoversObserverView: true)
@@ -41,7 +41,7 @@ var handoff = new HorizonRepresentationHandoff(new HorizonRepresentation(
 // representation remains the only selected frame content.
 var firstEvaluation = coordinator.Evaluate(
     distance: 50,
-    sourceRevision,
+    initialSourceRevision,
     observerRevision: 1,
     epoch);
 var firstTicket = firstEvaluation.RefreshTicket
@@ -50,7 +50,7 @@ var distantId = "distant-observer-1";
 handoff.Stage(new HorizonRepresentation(
     distantId,
     nameof(RepresentationTarget.Distant),
-    sourceRevision,
+    initialSourceRevision,
     ObserverRevision: 1,
     IsReady: false,
     CoversObserverView: false)
@@ -63,7 +63,7 @@ RequireSingleCommand(duringFirstPreparation, RendererRepresentation.Semantic);
 if (!firstEvaluation.Bucket.TryCompleteRefresh(firstTicket, epoch.AddMilliseconds(2)))
     throw new InvalidOperationException("The current distant refresh should be accepted.");
 if (!handoff.UpdatePending(distantId, isReady: true, coversObserverView: true, observerRevision: 1) ||
-    !handoff.TryCommit(sourceRevision, currentObserverRevision: 1))
+    !handoff.TryCommit(initialSourceRevision, currentObserverRevision: 1))
 {
     throw new InvalidOperationException("The ready distant representation should commit.");
 }
@@ -76,7 +76,7 @@ RequireSingleCommand(afterDistantCommit, RendererRepresentation.Distant);
 var movedAt = epoch.AddSeconds(1);
 var withinHysteresisBand = coordinator.Evaluate(
     distance: 19,
-    sourceRevision,
+    initialSourceRevision,
     observerRevision: 1,
     movedAt,
     currentHorizon: firstEvaluation.Decision.Horizon,
@@ -88,7 +88,7 @@ if (withinHysteresisBand.Decision.Representation != RepresentationTarget.Distant
 // A second observer revision supersedes it; neither path may replace the visible distant frame.
 var nearEvaluation = coordinator.Evaluate(
     distance: 17.9,
-    sourceRevision,
+    initialSourceRevision,
     observerRevision: 2,
     movedAt.AddMilliseconds(1),
     currentHorizon: withinHysteresisBand.Decision.Horizon,
@@ -99,7 +99,7 @@ var staleNearId = "near-observer-2";
 handoff.Stage(new HorizonRepresentation(
     staleNearId,
     nameof(RepresentationTarget.Near),
-    sourceRevision,
+    initialSourceRevision,
     ObserverRevision: 2,
     IsReady: false,
     CoversObserverView: false)
@@ -109,7 +109,7 @@ handoff.Stage(new HorizonRepresentation(
 
 var newerObserverEvaluation = coordinator.Evaluate(
     distance: 18.1,
-    sourceRevision,
+    initialSourceRevision,
     observerRevision: 3,
     movedAt.AddMilliseconds(2),
     currentHorizon: nearEvaluation.Decision.Horizon,
@@ -119,31 +119,49 @@ var currentNearTicket = newerObserverEvaluation.RefreshTicket
 
 if (nearEvaluation.Bucket.TryCompleteRefresh(staleNearTicket, movedAt.AddMilliseconds(2)))
     throw new InvalidOperationException("A refresh ticket invalidated by observer movement must be rejected.");
-if (handoff.TryCommit(sourceRevision, currentObserverRevision: 3))
+if (handoff.TryCommit(initialSourceRevision, currentObserverRevision: 3))
     throw new InvalidOperationException("An unready candidate for an older observer revision must not commit.");
 
 var whileNearRefreshes = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(whileNearRefreshes, RendererRepresentation.Distant);
 
-// Rebuild against the current observer revision, replace the stale pending candidate,
-// then commit only after the bucket accepts the completed work.
-var currentNearId = "near-observer-3";
+// Advance the authoritative source while the current near-field refresh is pending.
+// The candidate and its bucket ticket were built from the old source revision and must be rejected.
+const long currentSourceRevision = 2;
+if (handoff.TryCommit(currentSourceRevision, currentObserverRevision: 3))
+    throw new InvalidOperationException("A candidate built from an older source revision must not commit.");
+
+var sourceChangedEvaluation = coordinator.Evaluate(
+    distance: 18.1,
+    sourceRevision: currentSourceRevision,
+    observerRevision: 3,
+    now: movedAt.AddMilliseconds(3),
+    currentHorizon: newerObserverEvaluation.Decision.Horizon,
+    hysteresisDistance: 2);
+var currentSourceTicket = sourceChangedEvaluation.RefreshTicket
+    ?? throw new InvalidOperationException("A source revision change must require a fresh near-field refresh.");
+if (newerObserverEvaluation.Bucket.TryCompleteRefresh(currentNearTicket, movedAt.AddMilliseconds(4)))
+    throw new InvalidOperationException("A refresh ticket invalidated by a source revision change must be rejected.");
+
+// Rebuild against both the current source and observer revisions, then commit only
+// after the bucket accepts the completed work and coverage is confirmed.
+var currentNearId = "near-source-2-observer-3";
 handoff.Stage(new HorizonRepresentation(
     currentNearId,
     nameof(RepresentationTarget.Near),
-    sourceRevision,
+    currentSourceRevision,
     ObserverRevision: 3,
     IsReady: false,
     CoversObserverView: false)
 {
     SourceId = sourceId
 });
-if (!newerObserverEvaluation.Bucket.TryCompleteRefresh(currentNearTicket, movedAt.AddMilliseconds(3)))
-    throw new InvalidOperationException("The current observer's near-field refresh should be accepted.");
+if (!sourceChangedEvaluation.Bucket.TryCompleteRefresh(currentSourceTicket, movedAt.AddMilliseconds(5)))
+    throw new InvalidOperationException("The current source and observer near-field refresh should be accepted.");
 if (!handoff.UpdatePending(currentNearId, isReady: true, coversObserverView: true, observerRevision: 3) ||
-    !handoff.TryCommit(sourceRevision, currentObserverRevision: 3))
+    !handoff.TryCommit(currentSourceRevision, currentObserverRevision: 3))
 {
-    throw new InvalidOperationException("The current near-field representation should commit.");
+    throw new InvalidOperationException("The current source and observer near-field representation should commit.");
 }
 
 var afterNearCommit = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
@@ -153,6 +171,7 @@ Console.WriteLine("Event Horizon → observer policy → FSM/bucket → prepared
 Console.WriteLine($"Initial pending frame: {duringFirstPreparation.Commands[0].Representation}; commands={duringFirstPreparation.Commands.Count}");
 Console.WriteLine($"After first commit: {afterDistantCommit.Commands[0].Representation}; commands={afterDistantCommit.Commands.Count}");
 Console.WriteLine($"Stale observer-2 candidate rejected: {staleNearTicket.BucketName}");
+Console.WriteLine("Stale source-revision candidate and bucket ticket rejected: PASS");
 Console.WriteLine($"Frame remained visible during observer-3 preparation: {whileNearRefreshes.Commands[0].Representation}; commands={whileNearRefreshes.Commands.Count}");
 Console.WriteLine($"After current commit: {afterNearCommit.Commands[0].Representation}; commands={afterNearCommit.Commands.Count}");
 Console.WriteLine("Evidence boundary: deterministic CPU-side orchestration proof; no graphics backend, GPU submission, or pixel output.");
