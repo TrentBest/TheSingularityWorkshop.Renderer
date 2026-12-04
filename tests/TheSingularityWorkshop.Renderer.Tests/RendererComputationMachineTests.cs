@@ -47,13 +47,11 @@ public sealed class RendererComputationMachineTests
             Assert.Equal(representation, machine.Advance());
         }
 
-        foreach (var representation in Enum.GetValues<RepresentationTarget>())
-        {
-            Assert.Contains(
-                entries,
-                entry => entry.Representation == representation &&
-                         entry.ContextName == "Tree-Logging");
-        }
+        Assert.Equal(
+            Enum.GetValues<RepresentationTarget>(),
+            entries.Select(entry => entry.Representation));
+
+        Assert.All(entries, entry => Assert.Equal("Tree-Logging", entry.ContextName));
     }
 
     [Fact]
