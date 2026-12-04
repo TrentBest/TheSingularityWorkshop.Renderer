@@ -167,11 +167,37 @@ if (!handoff.UpdatePending(currentNearId, isReady: true, coversObserverView: tru
 var afterNearCommit = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(afterNearCommit, RendererRepresentation.Near);
 
+// A separately sourced lighting bucket remains reusable while the geometry source advances.
+// This is an independent cache, not a dependency of the survey-drone geometry representation.
+const long lightingSourceRevision = 7;
+var lightingBucket = new EventHorizonBucket(
+    "environment-lighting:weather",
+    horizons[2],
+    updatesPerSecond: 2);
+lightingBucket.SetSourceRevision(lightingSourceRevision);
+if (!lightingBucket.TryBeginRefresh(epoch, out var lightingTicket) ||
+    !lightingBucket.TryCompleteRefresh(lightingTicket, epoch.AddMilliseconds(1)))
+{
+    throw new InvalidOperationException("The independent lighting bucket should accept its initial refresh.");
+}
+
+if (!lightingBucket.HasValidRepresentation ||
+    lightingBucket.CachedSourceRevision != lightingSourceRevision ||
+    !lightingBucket.TryRecordReuse())
+{
+    throw new InvalidOperationException("An unrelated valid lighting cache should remain reusable after the geometry source changes.");
+}
+
+var lightingMetrics = lightingBucket.Metrics;
+if (lightingMetrics.AcceptedRefreshes != 1 || lightingMetrics.ReuseCount != 1)
+    throw new InvalidOperationException("The lighting bucket reuse metrics should record one accepted refresh and one reuse.");
+
 Console.WriteLine("Event Horizon → observer policy → FSM/bucket → prepared handoff → RenderFrame: PASS");
 Console.WriteLine($"Initial pending frame: {duringFirstPreparation.Commands[0].Representation}; commands={duringFirstPreparation.Commands.Count}");
 Console.WriteLine($"After first commit: {afterDistantCommit.Commands[0].Representation}; commands={afterDistantCommit.Commands.Count}");
 Console.WriteLine($"Stale observer-2 candidate rejected: {staleNearTicket.BucketName}");
 Console.WriteLine("Stale source-revision candidate and bucket ticket rejected: PASS");
+Console.WriteLine($"Unrelated lighting cache reused at source revision {lightingBucket.CachedSourceRevision}: reuse={lightingMetrics.ReuseCount}");
 Console.WriteLine($"Frame remained visible during observer-3 preparation: {whileNearRefreshes.Commands[0].Representation}; commands={whileNearRefreshes.Commands.Count}");
 Console.WriteLine($"After current commit: {afterNearCommit.Commands[0].Representation}; commands={afterNearCommit.Commands.Count}");
 Console.WriteLine("Evidence boundary: deterministic CPU-side orchestration proof; no graphics backend, GPU submission, or pixel output.");
