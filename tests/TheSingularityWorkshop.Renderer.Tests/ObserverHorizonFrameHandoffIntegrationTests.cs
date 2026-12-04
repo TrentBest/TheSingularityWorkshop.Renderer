@@ -65,6 +65,31 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
         AssertFrame(handoff.Snapshot.Current, RendererRepresentation.Near);
     }
 
+    [Fact]
+    public void UnrelatedBucketRemainsReusableWhenGeometrySourceRevisionChanges()
+    {
+        var horizon = new EventHorizon("Distant", 100, 1);
+        var geometryBucket = new EventHorizonBucket("city:geometry", horizon, 1);
+        var lightingBucket = new EventHorizonBucket("weather:lighting", horizon, 1);
+        var epoch = DateTimeOffset.Parse("2026-12-03T08:00:00Z");
+
+        geometryBucket.SetSourceRevision(1);
+        lightingBucket.SetSourceRevision(7);
+
+        Assert.True(geometryBucket.TryBeginRefresh(epoch, out var geometryTicket));
+        Assert.True(lightingBucket.TryBeginRefresh(epoch, out var lightingTicket));
+        Assert.True(geometryBucket.TryCompleteRefresh(geometryTicket, epoch.AddMilliseconds(1)));
+        Assert.True(lightingBucket.TryCompleteRefresh(lightingTicket, epoch.AddMilliseconds(1)));
+
+        geometryBucket.SetSourceRevision(2);
+
+        Assert.False(geometryBucket.HasValidRepresentation);
+        Assert.True(lightingBucket.HasValidRepresentation);
+        Assert.Equal(7, lightingBucket.CachedSourceRevision);
+        Assert.True(lightingBucket.TryRecordReuse());
+        Assert.Equal(1, lightingBucket.Metrics.ReuseCount);
+    }
+
     private static HorizonRepresentation Candidate(
         string id,
         RepresentationTarget representation,
