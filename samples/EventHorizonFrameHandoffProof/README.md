@@ -8,7 +8,7 @@ This deterministic CPU-side sample composes the existing Renderer primitives int
 4. `HorizonRepresentationHandoff` keeps the outgoing representation selected until the replacement is ready and covers the current observer revision.
 5. `RenderFrame` snapshots exactly one selected draw command during preparation and after commit.
 
-The sample also supplies the previously selected horizon and a caller-owned hysteresis distance to the coordinator. A distance sample inside the inward threshold band retains the Distant representation; crossing the margin selects Near. It then deliberately invalidates a near-field refresh by advancing the observer revision while that work is pending. The sample verifies that the stale ticket is rejected, that the old representation remains in the frame, and that a replacement prepared for the latest observer revision can commit.
+The sample also supplies the previously selected horizon and a caller-owned hysteresis distance to the coordinator. A distance sample inside the inward threshold band retains the Distant representation; crossing the margin selects Near. It then deliberately invalidates a near-field refresh by advancing the observer revision while that work is pending. The sample verifies that the stale ticket is rejected and that the old representation remains in the frame. Before the replacement commits, it advances the authoritative source revision as well: the old candidate cannot commit, its bucket ticket is rejected, and a new refresh must complete for the current source and observer revisions. Only then can the Near representation replace Distant in the frame.
 
 Run from the repository root:
 
