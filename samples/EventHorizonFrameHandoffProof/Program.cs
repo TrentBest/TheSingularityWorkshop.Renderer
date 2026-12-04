@@ -71,14 +71,28 @@ if (!handoff.UpdatePending(distantId, isReady: true, coversObserverView: true, o
 var afterDistantCommit = BuildFrame(new Vector3(50, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(afterDistantCommit, RendererRepresentation.Distant);
 
-// Move the observer. The first near-field build becomes stale while it is being prepared.
-// A second observer revision supersedes it; neither path may replace the visible distant frame.
+// Move toward the Near boundary. A sample inside the hysteresis band must retain
+// Distant; crossing the inward margin selects Near. The caller carries the prior horizon.
 var movedAt = epoch.AddSeconds(1);
+var withinHysteresisBand = coordinator.Evaluate(
+    distance: 19,
+    sourceRevision,
+    observerRevision: 1,
+    movedAt,
+    currentHorizon: firstEvaluation.Decision.Horizon,
+    hysteresisDistance: 2);
+if (withinHysteresisBand.Decision.Representation != RepresentationTarget.Distant)
+    throw new InvalidOperationException("Threshold jitter inside the hysteresis band must retain the distant representation.");
+
+// The first near-field build becomes stale while it is being prepared.
+// A second observer revision supersedes it; neither path may replace the visible distant frame.
 var nearEvaluation = coordinator.Evaluate(
-    distance: 10,
+    distance: 17.9,
     sourceRevision,
     observerRevision: 2,
-    movedAt);
+    movedAt.AddMilliseconds(1),
+    currentHorizon: withinHysteresisBand.Decision.Horizon,
+    hysteresisDistance: 2);
 var staleNearTicket = nearEvaluation.RefreshTicket
     ?? throw new InvalidOperationException("The first near-field candidate must require refresh.");
 var staleNearId = "near-observer-2";
@@ -94,10 +108,12 @@ handoff.Stage(new HorizonRepresentation(
 });
 
 var newerObserverEvaluation = coordinator.Evaluate(
-    distance: 11,
+    distance: 18.1,
     sourceRevision,
     observerRevision: 3,
-    movedAt.AddMilliseconds(1));
+    movedAt.AddMilliseconds(2),
+    currentHorizon: nearEvaluation.Decision.Horizon,
+    hysteresisDistance: 2);
 var currentNearTicket = newerObserverEvaluation.RefreshTicket
     ?? throw new InvalidOperationException("Observer movement must invalidate in-flight near-field work.");
 
@@ -106,7 +122,7 @@ if (nearEvaluation.Bucket.TryCompleteRefresh(staleNearTicket, movedAt.AddMillise
 if (handoff.TryCommit(sourceRevision, currentObserverRevision: 3))
     throw new InvalidOperationException("An unready candidate for an older observer revision must not commit.");
 
-var whileNearRefreshes = BuildFrame(new Vector3(11, 0, 0), handoff.Snapshot.Current);
+var whileNearRefreshes = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(whileNearRefreshes, RendererRepresentation.Distant);
 
 // Rebuild against the current observer revision, replace the stale pending candidate,
@@ -130,7 +146,7 @@ if (!handoff.UpdatePending(currentNearId, isReady: true, coversObserverView: tru
     throw new InvalidOperationException("The current near-field representation should commit.");
 }
 
-var afterNearCommit = BuildFrame(new Vector3(11, 0, 0), handoff.Snapshot.Current);
+var afterNearCommit = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(afterNearCommit, RendererRepresentation.Near);
 
 Console.WriteLine("Event Horizon → observer policy → FSM/bucket → prepared handoff → RenderFrame: PASS");
