@@ -192,19 +192,7 @@ var lightingMetrics = lightingBucket.Metrics;
 if (lightingMetrics.AcceptedRefreshes != 1 || lightingMetrics.ReuseCount != 1)
     throw new InvalidOperationException("The lighting bucket reuse metrics should record one accepted refresh and one reuse.");
 
-// Prepare a separately sourced lighting bucket before geometry changes. It is not a
-// dependency of the survey-drone geometry representation and should remain reusable.
-const long lightingSourceRevision = 7;
-var lightingBucket = new EventHorizonBucket(
-    "environment-lighting:weather",
-    horizons[2],
-    updatesPerSecond: 2);
-lightingBucket.SetSourceRevision(lightingSourceRevision);
-if (!lightingBucket.TryBeginRefresh(epoch, out var lightingTicket) ||
-    !lightingBucket.TryCompleteRefresh(lightingTicket, epoch.AddMilliseconds(1)))
-{
-    throw new InvalidOperationException("The independent lighting bucket should accept its initial refresh.");
-}
+
 
 Console.WriteLine("Event Horizon → observer policy → FSM/bucket → prepared handoff → RenderFrame: PASS");
 Console.WriteLine($"Initial pending frame: {duringFirstPreparation.Commands[0].Representation}; commands={duringFirstPreparation.Commands.Count}");
