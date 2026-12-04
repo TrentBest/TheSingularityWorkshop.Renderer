@@ -71,6 +71,20 @@ if (!handoff.UpdatePending(distantId, isReady: true, coversObserverView: true, o
 var afterDistantCommit = BuildFrame(new Vector3(50, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(afterDistantCommit, RendererRepresentation.Distant);
 
+// Prepare a separately sourced lighting bucket before geometry changes. It is not a
+// dependency of the survey-drone geometry representation and should remain reusable.
+const long lightingSourceRevision = 7;
+var lightingBucket = new EventHorizonBucket(
+    "environment-lighting:weather",
+    horizons[2],
+    updatesPerSecond: 2);
+lightingBucket.SetSourceRevision(lightingSourceRevision);
+if (!lightingBucket.TryBeginRefresh(epoch, out var lightingTicket) ||
+    !lightingBucket.TryCompleteRefresh(lightingTicket, epoch.AddMilliseconds(1)))
+{
+    throw new InvalidOperationException("The independent lighting bucket should accept its initial refresh.");
+}
+
 // Move toward the Near boundary. A sample inside the hysteresis band must retain
 // Distant; crossing the inward margin selects Near. The caller carries the prior horizon.
 var movedAt = epoch.AddSeconds(1);
@@ -167,8 +181,19 @@ if (!handoff.UpdatePending(currentNearId, isReady: true, coversObserverView: tru
 var afterNearCommit = BuildFrame(new Vector3(18.1f, 0, 0), handoff.Snapshot.Current);
 RequireSingleCommand(afterNearCommit, RendererRepresentation.Near);
 
-// A separately sourced lighting bucket remains reusable while the geometry source advances.
-// This is an independent cache, not a dependency of the survey-drone geometry representation.
+if (!lightingBucket.HasValidRepresentation ||
+    lightingBucket.CachedSourceRevision != lightingSourceRevision ||
+    !lightingBucket.TryRecordReuse())
+{
+    throw new InvalidOperationException("An unrelated valid lighting cache should remain reusable after the geometry source changes.");
+}
+
+var lightingMetrics = lightingBucket.Metrics;
+if (lightingMetrics.AcceptedRefreshes != 1 || lightingMetrics.ReuseCount != 1)
+    throw new InvalidOperationException("The lighting bucket reuse metrics should record one accepted refresh and one reuse.");
+
+// Prepare a separately sourced lighting bucket before geometry changes. It is not a
+// dependency of the survey-drone geometry representation and should remain reusable.
 const long lightingSourceRevision = 7;
 var lightingBucket = new EventHorizonBucket(
     "environment-lighting:weather",
@@ -180,17 +205,6 @@ if (!lightingBucket.TryBeginRefresh(epoch, out var lightingTicket) ||
 {
     throw new InvalidOperationException("The independent lighting bucket should accept its initial refresh.");
 }
-
-if (!lightingBucket.HasValidRepresentation ||
-    lightingBucket.CachedSourceRevision != lightingSourceRevision ||
-    !lightingBucket.TryRecordReuse())
-{
-    throw new InvalidOperationException("An unrelated valid lighting cache should remain reusable after the geometry source changes.");
-}
-
-var lightingMetrics = lightingBucket.Metrics;
-if (lightingMetrics.AcceptedRefreshes != 1 || lightingMetrics.ReuseCount != 1)
-    throw new InvalidOperationException("The lighting bucket reuse metrics should record one accepted refresh and one reuse.");
 
 Console.WriteLine("Event Horizon → observer policy → FSM/bucket → prepared handoff → RenderFrame: PASS");
 Console.WriteLine($"Initial pending frame: {duringFirstPreparation.Commands[0].Representation}; commands={duringFirstPreparation.Commands.Count}");
