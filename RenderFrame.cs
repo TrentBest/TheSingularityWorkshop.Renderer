@@ -5,17 +5,43 @@ namespace TheSingularityWorkshop.Renderer;
 /// <summary>The platform-neutral result of observer-relative rendering decisions for one frame.</summary>
 public sealed class RenderFrame
 {
-    /// <summary>Creates a frame from a view and its draw commands.</summary>
+    /// <summary>Creates a frame without source provenance.</summary>
+    public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
+        : this(view, commands, null, 0)
+    {
+    }
+
+    /// <summary>Creates a frame associated with the exact source snapshot revision it consumes.</summary>
     /// <remarks>
     /// The frame owns a stable command snapshot. The source sequence may be reused or mutated by its
     /// producer after construction without changing this frame. Backends should consume the snapshot
     /// directly and avoid making another copy unless their own lifetime or threading contract requires it.
     /// </remarks>
-    public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
+    public RenderFrame(
+        RenderView view,
+        IEnumerable<RenderDrawCommand> commands,
+        string sourceId,
+        long sourceRevision)
+        : this(view, commands, (string?)sourceId, sourceRevision)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+    }
+
+    private RenderFrame(
+        RenderView view,
+        IEnumerable<RenderDrawCommand> commands,
+        string? sourceId,
+        long sourceRevision)
     {
         ArgumentNullException.ThrowIfNull(commands);
+        ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
+        if (sourceId is null && sourceRevision != 0)
+            throw new ArgumentException("A source revision requires a source identifier.", nameof(sourceRevision));
+
         View = view;
         Commands = Array.AsReadOnly(commands.ToArray());
+        SourceId = sourceId;
+        SourceRevision = sourceRevision;
     }
 
     /// <summary>Gets the observer-relative view.</summary>
@@ -23,4 +49,13 @@ public sealed class RenderFrame
 
     /// <summary>Gets the immutable ordered command snapshot selected for this frame.</summary>
     public IReadOnlyList<RenderDrawCommand> Commands { get; }
+
+    /// <summary>Gets the authoritative source identifier, or null for an unprovenanced frame.</summary>
+    public string? SourceId { get; }
+
+    /// <summary>Gets the exact source revision used to build this frame.</summary>
+    public long SourceRevision { get; }
+
+    /// <summary>Gets whether this frame carries explicit source provenance.</summary>
+    public bool HasSourceProvenance => SourceId is not null;
 }
