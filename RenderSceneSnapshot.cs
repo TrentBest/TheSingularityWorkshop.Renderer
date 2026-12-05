@@ -5,14 +5,21 @@ namespace TheSingularityWorkshop.Renderer;
 /// <summary>Classifies a resource referenced by an immutable scene snapshot.</summary>
 public enum RenderSceneResourceKind
 {
+    /// <summary>Geometry data referenced by a scene entity.</summary>
     Geometry,
+    /// <summary>Material data referenced by a scene entity.</summary>
     Material,
+    /// <summary>Per-instance data referenced by an instanced scene entity.</summary>
     InstanceData
 }
 
 /// <summary>A source-owned resource identity and its kind at a specific source revision.</summary>
 public readonly record struct RenderSceneResource
 {
+    /// <summary>Creates a resource catalog entry at the revision that produced the resource.</summary>
+    /// <param name="id">Stable resource identifier.</param>
+    /// <param name="kind">Resource category.</param>
+    /// <param name="sourceRevision">Source revision that owns this resource.</param>
     public RenderSceneResource(RenderResourceId id, RenderSceneResourceKind kind, long sourceRevision)
     {
         if (!id.IsValid)
@@ -26,8 +33,11 @@ public readonly record struct RenderSceneResource
         SourceRevision = sourceRevision;
     }
 
+    /// <summary>Gets the stable resource identifier.</summary>
     public RenderResourceId Id { get; }
+    /// <summary>Gets the resource category.</summary>
     public RenderSceneResourceKind Kind { get; }
+    /// <summary>Gets the source revision that owns this resource.</summary>
     public long SourceRevision { get; }
 }
 
@@ -37,6 +47,19 @@ public readonly record struct RenderSceneResource
 /// </summary>
 public sealed record RenderSceneEntity
 {
+    /// <summary>Creates a scene entity projection with stable source identity and render resources.</summary>
+    /// <param name="entity">Stable identity assigned by the authoritative source.</param>
+    /// <param name="semanticRole">Source-defined semantic role for the entity.</param>
+    /// <param name="worldTransform">World transform at the snapshot revision.</param>
+    /// <param name="geometry">Geometry resource identifier.</param>
+    /// <param name="material">Material resource identifier.</param>
+    /// <param name="indexCount">Number of indices in the geometry range.</param>
+    /// <param name="firstIndex">First index in the geometry range.</param>
+    /// <param name="baseVertex">Base vertex offset for the geometry range.</param>
+    /// <param name="representation">Representation selected for this entity.</param>
+    /// <param name="instances">Optional instance-data resource identifier.</param>
+    /// <param name="instanceCount">Number of instances represented by the range.</param>
+    /// <param name="firstInstance">First instance in the instance-data range.</param>
     public RenderSceneEntity(
         RenderEntityId entity,
         string semanticRole,
@@ -87,17 +110,29 @@ public sealed record RenderSceneEntity
         FirstInstance = firstInstance;
     }
 
+    /// <summary>Gets the stable identity assigned by the authoritative source.</summary>
     public RenderEntityId Entity { get; }
+    /// <summary>Gets the source-defined semantic role.</summary>
     public string SemanticRole { get; }
+    /// <summary>Gets the world transform at the snapshot revision.</summary>
     public Matrix4x4 WorldTransform { get; }
+    /// <summary>Gets the geometry resource identifier.</summary>
     public RenderResourceId Geometry { get; }
+    /// <summary>Gets the material resource identifier.</summary>
     public RenderResourceId Material { get; }
+    /// <summary>Gets the number of indices in the geometry range.</summary>
     public int IndexCount { get; }
+    /// <summary>Gets the first index in the geometry range.</summary>
     public int FirstIndex { get; }
+    /// <summary>Gets the base vertex offset for the geometry range.</summary>
     public int BaseVertex { get; }
+    /// <summary>Gets the selected rendering representation.</summary>
     public RendererRepresentation Representation { get; }
+    /// <summary>Gets the optional instance-data resource identifier.</summary>
     public RenderResourceId Instances { get; }
+    /// <summary>Gets the number of instances represented by the range.</summary>
     public int InstanceCount { get; }
+    /// <summary>Gets the first instance in the instance-data range.</summary>
     public int FirstInstance { get; }
 }
 
@@ -110,6 +145,13 @@ public sealed class RenderSceneSnapshot
     private readonly IReadOnlyList<RenderSceneEntity> _entities;
     private readonly IReadOnlyList<RenderSceneResource> _resources;
 
+    /// <summary>Creates an immutable scene projection from source-owned entities and resources.</summary>
+    /// <param name="sourceId">Stable identifier for the authoritative source.</param>
+    /// <param name="sourceRevision">Revision of the source represented by this snapshot.</param>
+    /// <param name="coordinateFrame">Coordinate frame used by the world transforms.</param>
+    /// <param name="spatialUnit">Spatial unit used by the world transforms.</param>
+    /// <param name="entities">Scene entities included in the snapshot.</param>
+    /// <param name="resources">Resource catalog entries referenced by the entities.</param>
     public RenderSceneSnapshot(
         string sourceId,
         long sourceRevision,
@@ -158,11 +200,17 @@ public sealed class RenderSceneSnapshot
         _resources = Array.AsReadOnly(resourceValues);
     }
 
+    /// <summary>Gets the stable identifier for the authoritative source.</summary>
     public string SourceId { get; }
+    /// <summary>Gets the source revision represented by this snapshot.</summary>
     public long SourceRevision { get; }
+    /// <summary>Gets the coordinate frame used by entity transforms.</summary>
     public string CoordinateFrame { get; }
+    /// <summary>Gets the spatial unit used by entity transforms.</summary>
     public string SpatialUnit { get; }
+    /// <summary>Gets the immutable scene entities.</summary>
     public IReadOnlyList<RenderSceneEntity> Entities => _entities;
+    /// <summary>Gets the immutable resource catalog.</summary>
     public IReadOnlyList<RenderSceneResource> Resources => _resources;
 
     /// <summary>Creates an immutable command frame carrying this snapshot's source provenance.</summary>
