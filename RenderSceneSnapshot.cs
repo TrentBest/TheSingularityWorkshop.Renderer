@@ -109,7 +109,6 @@ public sealed class RenderSceneSnapshot
 {
     private readonly IReadOnlyList<RenderSceneEntity> _entities;
     private readonly IReadOnlyList<RenderSceneResource> _resources;
-    private readonly Dictionary<RenderResourceId, RenderSceneResourceKind> _resourceKinds;
 
     public RenderSceneSnapshot(
         string sourceId,
@@ -157,7 +156,6 @@ public sealed class RenderSceneSnapshot
         SpatialUnit = spatialUnit;
         _entities = Array.AsReadOnly(entityValues);
         _resources = Array.AsReadOnly(resourceValues);
-        _resourceKinds = resourceKinds;
     }
 
     public string SourceId { get; }
