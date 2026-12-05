@@ -7,7 +7,7 @@ public sealed class RenderFrame
 {
     /// <summary>Creates a frame without source provenance.</summary>
     public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
-        : this(view, commands, null, 0)
+        : this(view, commands, null, 0, true)
     {
     }
 
@@ -22,7 +22,7 @@ public sealed class RenderFrame
         IEnumerable<RenderDrawCommand> commands,
         string sourceId,
         long sourceRevision)
-        : this(view, commands, (string?)sourceId, sourceRevision)
+        : this(view, commands, sourceId, sourceRevision, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
@@ -31,7 +31,8 @@ public sealed class RenderFrame
         RenderView view,
         IEnumerable<RenderDrawCommand> commands,
         string? sourceId,
-        long sourceRevision)
+        long sourceRevision,
+        bool _)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
