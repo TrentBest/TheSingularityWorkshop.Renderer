@@ -129,6 +129,36 @@ public sealed class ObserverRepresentationPolicyTests
                 (RepresentationTarget)99));
     }
 
+    [Fact]
+    public void Select_UsesBinarySearchAcrossLargeHorizonPolicies()
+    {
+        var rules = Enumerable.Range(1, 256)
+            .Select(index => new RepresentationHorizonRule(
+                new EventHorizon($"H{index}", index, 1),
+                RepresentationTarget.Distant))
+            .ToArray();
+        var policy = new ObserverRepresentationPolicy(rules);
+
+        var selected = policy.Select(127);
+        var beyondLast = policy.Select(1000);
+
+        Assert.Equal("H127", selected.HorizonName);
+        Assert.Equal("H256", beyondLast.HorizonName);
+    }
+
+    [Fact]
+    public void Select_PreservesFirstMatchForDuplicateDistanceBoundaries()
+    {
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(new EventHorizon("First", 10, 8), RepresentationTarget.Near),
+            new RepresentationHorizonRule(new EventHorizon("Second", 10, 4), RepresentationTarget.Distant),
+            new RepresentationHorizonRule(new EventHorizon("Last", 20, 1), RepresentationTarget.Semantic)
+        ]);
+
+        Assert.Equal("First", policy.Select(10).HorizonName);
+        Assert.Equal("Second", policy.Select(10.01).HorizonName);
+    }
     [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
