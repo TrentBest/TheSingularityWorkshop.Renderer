@@ -159,6 +159,7 @@ public sealed class ObserverRepresentationPolicyTests
         Assert.Equal("First", policy.Select(10).HorizonName);
         Assert.Equal("Last", policy.Select(10.01).HorizonName);
     }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
