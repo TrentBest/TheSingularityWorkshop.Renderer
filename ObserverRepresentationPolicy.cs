@@ -168,7 +168,7 @@ public sealed class ObserverRepresentationPolicy
         }
 
         var currentRule = _rules[currentIndex];
-        var selectedIndex = FindHorizonIndex(distance);
+        var selectedIndex = _indexByHorizon[distanceDecision.Horizon];
         if (selectedIndex == currentIndex)
             return distanceDecision;
 
