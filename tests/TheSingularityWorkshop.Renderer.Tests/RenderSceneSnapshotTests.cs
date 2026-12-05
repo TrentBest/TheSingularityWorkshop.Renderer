@@ -60,6 +60,53 @@ public sealed class RenderSceneSnapshotTests
     }
 
     [Fact]
+    public void PreservesEntityIdentityAcrossRepresentationAndResourceRevisionChanges()
+    {
+        var entityId = new RenderEntityId(7001);
+        var materialId = new RenderResourceId(20);
+        var firstSnapshot = new RenderSceneSnapshot(
+            "city-world", 42, "world-right-handed-y-up", "meters",
+            new[]
+            {
+                new RenderSceneEntity(
+                    entityId, "building.tower", Matrix4x4.CreateTranslation(10, 0, 5),
+                    new RenderResourceId(10), materialId, 360, 0, 0,
+                    RendererRepresentation.Near)
+            },
+            new[]
+            {
+                new RenderSceneResource(new RenderResourceId(10), RenderSceneResourceKind.Geometry, 42),
+                new RenderSceneResource(materialId, RenderSceneResourceKind.Material, 40)
+            });
+        var nextSnapshot = new RenderSceneSnapshot(
+            "city-world", 43, "world-right-handed-y-up", "meters",
+            new[]
+            {
+                new RenderSceneEntity(
+                    entityId, "building.tower", Matrix4x4.CreateTranslation(10, 0, 5),
+                    new RenderResourceId(11), materialId, 48, 0, 0,
+                    RendererRepresentation.Distant)
+            },
+            new[]
+            {
+                new RenderSceneResource(new RenderResourceId(11), RenderSceneResourceKind.Geometry, 43),
+                new RenderSceneResource(materialId, RenderSceneResourceKind.Material, 40)
+            });
+
+        var firstFrame = firstSnapshot.CreateFrame(View);
+        var nextFrame = nextSnapshot.CreateFrame(View);
+
+        Assert.Equal(firstFrame.Commands[0].Entity, nextFrame.Commands[0].Entity);
+        Assert.Equal(entityId, nextFrame.Commands[0].Entity);
+        Assert.Equal(RendererRepresentation.Near, firstFrame.Commands[0].Representation);
+        Assert.Equal(RendererRepresentation.Distant, nextFrame.Commands[0].Representation);
+        Assert.Equal(new RenderResourceId(10), firstFrame.Commands[0].Geometry);
+        Assert.Equal(new RenderResourceId(11), nextFrame.Commands[0].Geometry);
+        Assert.Equal(42, firstFrame.SourceRevision);
+        Assert.Equal(43, nextFrame.SourceRevision);
+    }
+
+    [Fact]
     public void SnapshotCollectionsAreImmutableAndDetachedFromProducerCollections()
     {
         var entities = new List<RenderSceneEntity>
