@@ -61,7 +61,29 @@ public sealed class ObserverRepresentationPolicy
 {
     private readonly EventHorizon[] _horizons;
     private readonly RepresentationHorizonRule[] _rules;
-    private readonly Dictionary<EventHorizon, RepresentationHorizonRule> _ruleByHorizon;
+    private readonly Dictionary<EventHorizon, int> _indexByHorizon;
+
+    // The constructor validates and freezes horizon order. Revalidating the complete list on
+    // every observer/entity query would turn a hot-path lookup into two linear scans.
+    // Lower-bound binary search preserves first-match behavior for equal boundaries.
+    private int FindHorizonIndex(double distance)
+    {
+        if (!double.IsFinite(distance) || distance < 0)
+            throw new ArgumentOutOfRangeException(nameof(distance));
+
+        var low = 0;
+        var high = _horizons.Length;
+        while (low < high)
+        {
+            var middle = low + ((high - low) / 2);
+            if (_horizons[middle].MaximumDistance < distance)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        return low == _horizons.Length ? _horizons.Length - 1 : low;
+    }
 
     /// <summary>Creates a policy from horizons ordered from nearest to farthest.</summary>
     /// <param name="rules">Ordered horizon-to-representation rules.</param>
@@ -73,7 +95,7 @@ public sealed class ObserverRepresentationPolicy
 
         _horizons = new EventHorizon[rules.Count];
         _rules = new RepresentationHorizonRule[rules.Count];
-        _ruleByHorizon = new Dictionary<EventHorizon, RepresentationHorizonRule>();
+        _indexByHorizon = new Dictionary<EventHorizon, int>();
         var previousMaximum = -1d;
 
         for (var i = 0; i < rules.Count; i++)
@@ -87,7 +109,7 @@ public sealed class ObserverRepresentationPolicy
                     "Representation horizon rules must be ordered from nearest to farthest.",
                     nameof(rules));
 
-            if (!_ruleByHorizon.TryAdd(horizon, rule))
+            if (!_indexByHorizon.TryAdd(horizon, i))
                 throw new ArgumentException(
                     $"Event Horizon '{horizon.Name}' appears more than once in the policy.",
                     nameof(rules));
@@ -103,9 +125,9 @@ public sealed class ObserverRepresentationPolicy
     /// <returns>The selected horizon, desired representation, and preferred evaluation cadence.</returns>
     public ObserverRepresentationDecision Select(double distance)
     {
-        var horizon = ObserverDistance.Select(distance, _horizons);
-        var rule = _ruleByHorizon[horizon];
-        return new ObserverRepresentationDecision(distance, horizon, rule.Representation);
+        var index = FindHorizonIndex(distance);
+        var rule = _rules[index];
+        return new ObserverRepresentationDecision(distance, rule.Horizon, rule.Representation);
     }
 
     /// <summary>
@@ -138,15 +160,15 @@ public sealed class ObserverRepresentationPolicy
         if (currentHorizon is null || hysteresisDistance == 0)
             return distanceDecision;
 
-        if (!_ruleByHorizon.TryGetValue(currentHorizon, out var currentRule))
+        if (!_indexByHorizon.TryGetValue(currentHorizon, out var currentIndex))
         {
             throw new ArgumentException(
                 "The current horizon must be one of this policy's configured horizons.",
                 nameof(currentHorizon));
         }
 
-        var currentIndex = Array.IndexOf(_horizons, currentHorizon);
-        var selectedIndex = Array.IndexOf(_horizons, distanceDecision.Horizon);
+        var currentRule = _rules[currentIndex];
+        var selectedIndex = FindHorizonIndex(distance);
         if (selectedIndex == currentIndex)
             return distanceDecision;
 
