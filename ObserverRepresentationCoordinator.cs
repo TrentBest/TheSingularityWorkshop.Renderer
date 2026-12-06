@@ -104,6 +104,12 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
     /// <param name="currentHorizon">Previously selected horizon supplied by the observer owner for hysteresis; null for stateless selection.</param>
     /// <param name="hysteresisDistance">Non-negative distance margin for retaining the previous horizon.</param>
     /// <returns>A decision and either a refresh ticket or confirmation that valid cached output can be reused.</returns>
+    /// <remarks>
+    /// When both hysteresis and a minimum representation are supplied, hysteresis stabilizes the
+    /// distance-selected baseline while the minimum acts as a correctness floor and may promote
+    /// immediately. Inspect <see cref="ObserverRepresentationDecision.MinimumRepresentationSatisfied"/>
+    /// to determine whether this policy could meet the requested floor.
+    /// </remarks>
     public ObserverRepresentationEvaluation Evaluate(
         double distance,
         long sourceRevision,
