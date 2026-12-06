@@ -26,6 +26,7 @@ public class GpuBoundaryTests
             8,
             RendererRepresentation.Near);
 
+        Assert.True(command.IsValid);
         Assert.Equal(new RenderResourceId(7), command.Geometry);
         Assert.Equal(new RenderResourceId(11), command.Material);
         Assert.Equal(transform, command.WorldTransform);
@@ -33,6 +34,35 @@ public class GpuBoundaryTests
         Assert.Equal(4, command.FirstIndex);
         Assert.Equal(8, command.BaseVertex);
         Assert.Equal(RendererRepresentation.Near, command.Representation);
+    }
+
+    [Fact]
+    public void RenderView_RejectsDefaultMatrices()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderView(
+            Vector3.Zero,
+            default,
+            Matrix4x4.Identity));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderView(
+            Vector3.Zero,
+            Matrix4x4.Identity,
+            default));
+
+        Assert.True(new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity).IsValid);
+    }
+
+    [Fact]
+    public void RenderDrawCommand_RejectsUndefinedRepresentation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderDrawCommand(
+            new RenderResourceId(1),
+            new RenderResourceId(2),
+            Matrix4x4.Identity,
+            3,
+            0,
+            0,
+            (RendererRepresentation)int.MaxValue));
     }
 
     [Fact]
