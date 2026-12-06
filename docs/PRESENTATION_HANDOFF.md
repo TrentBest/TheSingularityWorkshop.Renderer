@@ -55,7 +55,7 @@ The current public types make a deliberately narrower promise than the full hand
 
 - `RenderView` carries the finite observer world position plus view and projection matrices. It does not carry a source rectangle, destination surface, panel identity, viewport dimensions, or explicit coordinate-unit metadata.
 - `RenderDrawCommand` carries geometry/material resource IDs, a finite world transform, index range, representation, optional instance range, and an optional semantic entity ID. It does not own the referenced resource lifetime or prove those resources exist in a backend.
-- `RenderFrame` snapshots the ordered command sequence and pairs it with the view. It does not encode source revision, observer revision, completeness, freshness, cancellation, or failure.
+- `RenderFrame` snapshots the ordered command sequence and pairs it with the view. It can also carry optional source provenance: a nonblank `SourceId` and nonnegative `SourceRevision`, exposed through `HasSourceProvenance`. The provenance constructor rejects a blank source ID; a revision cannot be supplied without a source ID. This identifies the source snapshot the producer says it consumed, but does not independently prove source authority, freshness, or observer revision. The frame still does not encode completeness, cancellation, or failure.
 
 That means an adapter cannot truthfully derive the missing presentation and lifecycle facts from the frame alone. It must receive those inputs from its owning host/producer, or the contract must be extended later after ownership and revision semantics are specified. Keep source-rectangle and destination mapping at the presentation boundary; do not add panel layout or backend state to Renderer just to make the handoff diagram appear complete.
 
@@ -75,14 +75,14 @@ These are design questions for the contract audit, not assertions that every fie
 
 An empty `RenderFrame` is a valid snapshot containing zero draw commands. It is not evidence that upstream observation completed successfully, that every required source was available, or that the result is current. Likewise, a missing frame, a cancelled preparation, an invalid result, and a failed source must not be silently converted into an empty frame: those states communicate different things to a consumer.
 
-The current `RenderFrame` contract snapshots an ordered command sequence and rejects a null sequence. It does **not** carry an explicit completeness, freshness, provenance, cancellation, or failure status. Consumers must not infer those guarantees from `Commands.Count`, and producers must not describe this model as providing them. A future end-to-end contract should preserve at least these distinctions:
+The current `RenderFrame` contract snapshots an ordered command sequence, rejects a null sequence, and optionally carries source provenance (`SourceId` + `SourceRevision`). It does **not** carry an explicit completeness, freshness, observer-revision, cancellation, or failure status. Source provenance is a producer-supplied correlation value, not an independent verification of authority or freshness. Consumers must not infer completeness or success from `Commands.Count`, and producers must not describe this model as providing those guarantees. A future end-to-end contract should preserve at least these distinctions:
 
 | Condition | Meaning for the consumer | Current `RenderFrame` support |
 |---|---|---|
 | Complete, non-empty snapshot | The reported commands are the produced frame contents | Command snapshot only; completeness is not encoded |
 | Complete, empty snapshot | The producer intentionally produced no draw commands | Valid empty frame |
 | Missing or cancelled output | No frame was delivered for this request | No explicit status |
-| Stale output | A frame exists but refers to an older source or observer revision | Not encoded on `RenderFrame` |
+| Stale output | A frame exists but refers to an older source or observer revision | Source revision can be correlated when provenance is supplied; observer revision and freshness are not encoded |
 | Partial or failed source data | The frame may omit required inputs or be unsuitable for display | Not encoded on `RenderFrame` |
 
 This is a contract gap, not a request to add speculative fields to the public API. Define ownership, revision/provenance rules, and consumer behavior first; then implement and test the smallest API that expresses those semantics.
