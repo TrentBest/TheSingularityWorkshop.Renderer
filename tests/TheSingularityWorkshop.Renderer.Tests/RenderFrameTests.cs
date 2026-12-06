@@ -17,6 +17,9 @@ public sealed class RenderFrameTests
             RendererRepresentation.Near,
             entity: new RenderEntityId(entityId));
 
+    private static RenderView CreateView() =>
+        new(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity);
+
     [Fact]
     public void CapturesStableOrderedSnapshotWhenSourceChanges()
     {
@@ -25,9 +28,7 @@ public sealed class RenderFrameTests
             CreateCommand(10),
             CreateCommand(20)
         };
-        var frame = new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            source);
+        var frame = new RenderFrame(CreateView(), source);
 
         source.Clear();
         source.Add(CreateCommand(30));
@@ -40,9 +41,7 @@ public sealed class RenderFrameTests
     [Fact]
     public void ExposesSnapshotAsReadOnlyCollection()
     {
-        var frame = new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            new[] { CreateCommand(10) });
+        var frame = new RenderFrame(CreateView(), new[] { CreateCommand(10) });
 
         var commands = Assert.IsAssignableFrom<IList<RenderDrawCommand>>(frame.Commands);
 
@@ -53,9 +52,7 @@ public sealed class RenderFrameTests
     [Fact]
     public void AllowsAnEmptyFrame()
     {
-        var frame = new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            Array.Empty<RenderDrawCommand>());
+        var frame = new RenderFrame(CreateView(), Array.Empty<RenderDrawCommand>());
 
         Assert.Empty(frame.Commands);
     }
@@ -63,8 +60,68 @@ public sealed class RenderFrameTests
     [Fact]
     public void RejectsNullCommandSequence()
     {
-        Assert.Throws<ArgumentNullException>(() => new RenderFrame(
-            new RenderView(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity),
-            null!));
+        Assert.Throws<ArgumentNullException>(() => new RenderFrame(CreateView(), null!));
+    }
+
+    [Fact]
+    public void RejectsDefaultRenderView()
+    {
+        Assert.False(default(RenderView).IsValid);
+
+        Assert.Throws<ArgumentException>(() => new RenderFrame(
+            default,
+            Array.Empty<RenderDrawCommand>()));
+    }
+
+    [Fact]
+    public void RejectsDefaultDrawCommandInsideFrame()
+    {
+        Assert.False(default(RenderDrawCommand).IsValid);
+
+        var exception = Assert.Throws<ArgumentException>(() => new RenderFrame(
+            CreateView(),
+            new[] { CreateCommand(10), default }));
+
+        Assert.Contains("index 1", exception.Message);
+    }
+
+    [Fact]
+    public void CapturesSourceProvenance()
+    {
+        var frame = new RenderFrame(CreateView(), new[] { CreateCommand(10) }, "city-scene", 42);
+
+        Assert.True(frame.HasSourceProvenance);
+        Assert.Equal("city-scene", frame.SourceId);
+        Assert.Equal(42, frame.SourceRevision);
+    }
+
+    [Fact]
+    public void RejectsSourceRevisionWithoutSourceIdentity()
+    {
+        Assert.Throws<ArgumentException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            null!,
+            1));
+    }
+
+    [Fact]
+    public void RejectsNegativeSourceRevision()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            "city-scene",
+            -1));
+    }
+
+    [Fact]
+    public void RejectsBlankSourceIdentity()
+    {
+        Assert.Throws<ArgumentException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            " ",
+            0));
     }
 }
