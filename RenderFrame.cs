@@ -38,9 +38,18 @@ public sealed class RenderFrame
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         if (sourceId is null && sourceRevision != 0)
             throw new ArgumentException("A source revision requires a source identifier.", nameof(sourceRevision));
+        if (!view.IsValid)
+            throw new ArgumentException("A valid, explicitly initialized render view is required.", nameof(view));
+
+        var snapshot = commands.ToArray();
+        for (var index = 0; index < snapshot.Length; index++)
+        {
+            if (!snapshot[index].IsValid)
+                throw new ArgumentException($"Draw command at index {index} is invalid.", nameof(commands));
+        }
 
         View = view;
-        Commands = Array.AsReadOnly(commands.ToArray());
+        Commands = Array.AsReadOnly(snapshot);
         SourceId = sourceId;
         SourceRevision = sourceRevision;
     }
