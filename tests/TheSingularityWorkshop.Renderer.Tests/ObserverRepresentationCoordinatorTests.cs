@@ -83,6 +83,32 @@ public sealed class ObserverRepresentationCoordinatorTests
     }
 
     [Fact]
+    public void Evaluate_MinimumRepresentationOverridesHysteresisAndSelectsPromotedBucket()
+    {
+        var (coordinator, _) = CreateCoordinator("observer-hysteresis-minimum-integration");
+        using (coordinator)
+        {
+            var now = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+            var initial = coordinator.Evaluate(8, 1, 1, now);
+            Assert.Equal(RepresentationTarget.Distant, initial.Decision.Representation);
+
+            var promoted = coordinator.Evaluate(
+                distance: 4.5,
+                sourceRevision: 1,
+                observerRevision: 1,
+                now: now.AddMilliseconds(1),
+                minimumRepresentation: RepresentationTarget.Interactive,
+                currentHorizon: initial.Decision.Horizon,
+                hysteresisDistance: 1);
+
+            Assert.Equal(RepresentationTarget.Interactive, promoted.Decision.Representation);
+            Assert.True(promoted.Decision.MinimumRepresentationSatisfied);
+            Assert.Equal("bucket-Interactive", promoted.Bucket.Name);
+            Assert.Equal(RepresentationTarget.Interactive, promoted.ActiveRepresentation);
+        }
+    }
+
+    [Fact]
     public void Evaluate_ReusesValidCacheUntilCadenceExpires()
     {
         var (coordinator, _) = CreateCoordinator();
