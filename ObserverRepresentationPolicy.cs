@@ -241,8 +241,10 @@ public sealed class ObserverRepresentationPolicy
     /// not an inferred property of distance or a guarantee of interaction semantics.
     /// </param>
     /// <returns>
-    /// The distance-selected rule when it satisfies the requirement; otherwise the nearest rule
-    /// in policy order that satisfies it. The selected horizon determines cadence and bucket identity.
+    /// The distance-selected rule when it satisfies the requirement; otherwise the least-detailed
+    /// configured rule that satisfies it. If no rule can satisfy the floor, the most detailed
+    /// available rule is returned and <see cref="ObserverRepresentationDecision.MinimumRepresentationSatisfied"/>
+    /// is false. The selected horizon determines cadence and bucket identity.
     /// </returns>
     public ObserverRepresentationDecision Select(
         double distance,
