@@ -82,6 +82,16 @@ public sealed class ObserverRepresentationPolicyTests
 
         Assert.Equal("Distant", decision.HorizonName);
         Assert.Equal(RepresentationTarget.Distant, decision.Representation);
+        Assert.False(decision.MinimumRepresentationSatisfied);
+    }
+
+    [Fact]
+    public void Select_WhenDistanceSelectionAlreadyMeetsMinimumReportsRequirementSatisfied()
+    {
+        var decision = CreatePolicy().Select(2.5, RepresentationTarget.Near);
+
+        Assert.Equal(RepresentationTarget.Near, decision.Representation);
+        Assert.True(decision.MinimumRepresentationSatisfied);
     }
 
     [Fact]
