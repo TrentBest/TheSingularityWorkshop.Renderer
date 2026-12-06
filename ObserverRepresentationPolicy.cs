@@ -60,7 +60,7 @@ public readonly record struct ObserverRepresentationDecision
     /// Gets whether the configured policy can satisfy the caller's requested representation floor.
     /// Decisions made without a minimum requirement report true.
     /// </summary>
-    public bool MinimumRepresentationSatisfied { get; init; }
+    public bool MinimumRepresentationSatisfied { get; internal init; }
 
     /// <summary>Gets the selected horizon's display name.</summary>
     public string HorizonName => Horizon.Name;
