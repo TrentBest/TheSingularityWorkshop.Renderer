@@ -114,6 +114,43 @@ jobs:
           print(f"Validated {parsed['destinationId']} for source revision {revision}")
           PY
 
+      - name: Validate the Light Foundry experience contract
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          site = Path("site")
+          page = (site / "index.html").read_text(encoding="utf-8")
+          declaration = json.loads((site / "destination.json").read_text(encoding="utf-8"))
+          if declaration["sourceRevision"] != os.environ["SOURCE_REVISION"]:
+              raise SystemExit("Destination declaration does not match the exact Pages source revision")
+
+          required = [
+              'data-scene="0"', 'data-scene="1"', 'data-scene="2"',
+              'data-scene="3"', 'data-scene="4"', 'id="replay"',
+              'data-go="3"', 'prefers-reduced-motion', 'aria-label=',
+              'Not live Renderer execution', 'assets/living-event-horizons.svg',
+              'assets/render-frame-inspector.svg'
+          ]
+          missing = [item for item in required if item not in page]
+          if missing:
+              raise SystemExit("Light Foundry experience contract missing: " + ", ".join(missing))
+
+          for asset in ("renderer-composition.svg", "living-event-horizons.svg", "render-frame-inspector.svg"):
+              if not (site / "assets" / asset).is_file():
+                  raise SystemExit(f"Required exhibit asset is missing: {asset}")
+
+          if len(declaration.get("beats", [])) < 5 or not declaration.get("handoffs"):
+              raise SystemExit("Destination declaration lacks scene beats or Workshop passages")
+          print(f"Light Foundry experience contract verified for {declaration['sourceRevision']}")
+          PY
+
       - name: Stamp Jazz Hands onto every published HTML page
         shell: bash
         run: |
