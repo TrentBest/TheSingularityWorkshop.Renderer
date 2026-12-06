@@ -29,6 +29,8 @@ public readonly record struct RenderDrawCommand
             throw new ArgumentOutOfRangeException(nameof(indexCount));
         if (firstIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(firstIndex));
+        if (!Enum.IsDefined(typeof(RendererRepresentation), representation))
+            throw new ArgumentOutOfRangeException(nameof(representation));
 
         if (instanceCount <= 0)
             throw new ArgumentOutOfRangeException(nameof(instanceCount));
@@ -49,6 +51,19 @@ public readonly record struct RenderDrawCommand
         FirstInstance = firstInstance;
         Entity = entity;
     }
+
+    /// <summary>Gets whether this value contains a valid resource, transform, range, and representation.</summary>
+    /// <remarks>The default value of this struct is invalid because its geometry and material IDs are unassigned.</remarks>
+    public bool IsValid =>
+        Geometry.IsValid &&
+        Material.IsValid &&
+        RenderMatrixValidation.IsFinite(WorldTransform) &&
+        IndexCount > 0 &&
+        FirstIndex >= 0 &&
+        Enum.IsDefined(typeof(RendererRepresentation), Representation) &&
+        InstanceCount > 0 &&
+        FirstInstance >= 0 &&
+        (Instances.IsValid || (InstanceCount == 1 && FirstInstance == 0));
 
     /// <summary>Gets the geometry resource identifier.</summary>
     public RenderResourceId Geometry { get; }
