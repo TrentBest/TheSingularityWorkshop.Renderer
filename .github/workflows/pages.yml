@@ -39,6 +39,81 @@ jobs:
           cp docs/assets/living-event-horizons.svg site/assets/
           cp docs/assets/render-frame-inspector.svg site/assets/
           touch site/.nojekyll
+      - name: Generate source-pinned StoryBuilder destination declaration
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          revision = os.environ["SOURCE_REVISION"]
+          if not re.fullmatch(r"[0-9a-f]{40}", revision):
+              raise SystemExit("GITHUB_SHA must be a full 40-character commit SHA")
+
+          declaration = {
+              "destinationId": "renderer.light-foundry",
+              "repository": "TrentBest/TheSingularityWorkshop.Renderer",
+              "sourceRevision": revision,
+              "purpose": "Choose observer-relative representations and computational work while preserving stable meaning across presentation backends.",
+              "ownership": {
+                  "owns": [
+                      "observer-relative representation policy",
+                      "Event Horizon and computational work validity contracts",
+                      "renderer-facing semantic and visibility contracts",
+                      "neutral render view, draw command, and frame contracts",
+                      "renderer-owned measurement vocabulary"
+                  ],
+                  "doesNotOwn": [
+                      "authoritative world or experience state",
+                      "application composition and GUI layout",
+                      "Visualize manifestation and backend implementation",
+                      "native graphics API execution and device lifecycle"
+                  ]
+              },
+              "beats": [
+                  {"id": "threshold", "title": "Enter the Observation Chamber", "classification": "authored-experience"},
+                  {"id": "observer-lab", "title": "Change observer context", "classification": "explanatory-teaching-model"},
+                  {"id": "work-lattice", "title": "Understand selective invalidation", "classification": "architecture-explainer"},
+                  {"id": "proof-bench", "title": "Inspect generated CPU/SVG evidence", "classification": "source-backed-artifacts"},
+                  {"id": "passage", "title": "Continue to Visualize and the Workshop Archive", "classification": "navigation"}
+              ],
+              "proof": [
+                  {"kind": "workflow", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/workflows/build.yml", "claim": "Build, tests, generated artifacts, and package artifact checks"},
+                  {"kind": "source-map", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/THEORY_IMPLEMENTATION_MAP.md", "claim": "Public implementation, focused tests, and explicit limitations"},
+                  {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"}
+              ],
+              "interactionMode": "domain-specific-observatory",
+              "controls": ["Next/Back buttons", "scene navigation", "left/right arrow keys", "observer-distance teaching slider"],
+              "audio": {"enabled": False, "reason": "Silent experience; no audio asset or playback dependency"},
+              "accessibility": {
+                  "skip": "Direct scene navigation and immediate access to proof",
+                  "replay": "Replay returns to the threshold scene",
+                  "reducedMotion": "CSS reduced-motion preference disables scene animation",
+                  "keyboard": True,
+                  "touch": True,
+                  "captions": "No speech or audio is used"
+              },
+              "handoffs": [
+                  {"destination": "Visualize", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Visualize", "relationship": "Visual manifestation and backend capabilities"},
+                  {"destination": "StoryBuilder Archive", "url": "https://trentbest.github.io/StoryBuilder/", "relationship": "Shared narrative continuity and Workshop orientation"},
+                  {"destination": "StoryBuilder coordination", "url": "https://github.com/TrentBest/StoryBuilder/issues/21", "relationship": "Cross-repository visitor journey"}
+              ]
+          }
+
+          path = Path("site/destination.json")
+          path.write_text(json.dumps(declaration, indent=2) + "\\n", encoding="utf-8")
+          parsed = json.loads(path.read_text(encoding="utf-8"))
+          required = {"destinationId", "repository", "sourceRevision", "purpose", "ownership", "beats", "proof", "interactionMode", "controls", "audio", "accessibility", "handoffs"}
+          if not required.issubset(parsed):
+              raise SystemExit("Destination declaration is missing required fields")
+          print(f"Validated {parsed['destinationId']} for source revision {revision}")
+          PY
+
       - name: Stamp Jazz Hands onto every published HTML page
         shell: bash
         run: |
