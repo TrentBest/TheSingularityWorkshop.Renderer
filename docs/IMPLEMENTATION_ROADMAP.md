@@ -104,6 +104,7 @@ These are baseline statements to preserve and verify against implementation and 
 - [ ] Audit RenderView, RenderDrawCommand, and RenderFrame for ownership, mutability, units, coordinate conventions, resource identity, lifetime, and validation.
 - [ ] Define what a frame snapshot guarantees and what it deliberately does not guarantee.
 - [ ] Test missing geometry/material/instance resources, invalid ranges, transforms, and cancellation/failure boundaries where applicable.
+- [x] Reject default/uninitialized `RenderView` and `RenderDrawCommand` values at the `RenderFrame` boundary, and reject undefined representation values; regression tests cover default structs and provenance invariants. Resource existence and buffer-range validation remain consumer/adapter responsibilities.
 - [ ] Ensure only work surviving Renderer policy enters the output frame.
 - [ ] Benchmark frame construction, command count, allocations, and memory footprint independently.
 - [ ] Keep native graphics objects and API-specific synchronization out of Renderer core.
