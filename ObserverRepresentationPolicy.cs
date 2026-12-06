@@ -26,17 +26,16 @@ public sealed record RepresentationHorizonRule
 }
 
 /// <summary>A stable result from observer representation selection.</summary>
-/// <param name="Distance">Observer-to-entity distance in the caller's world units.</param>
-/// <param name="Horizon">The selected horizon object, retained for downstream bucket and cadence selection.</param>
-/// <param name="Representation">Representation requested by the selected rule.</param>
-/// <param name="MinimumRepresentationSatisfied">Whether the configured policy can satisfy the caller's requested representation floor.</param>
 /// <remarks>
-/// Retaining the horizon object lets downstream stages map the decision to its bucket without
-/// parsing a display name or reconstructing horizon identity.
+/// The result retains horizon identity for downstream bucket/cadence lookup and reports whether
+/// a caller-supplied minimum representation requirement could be met.
 /// </remarks>
 public readonly record struct ObserverRepresentationDecision
 {
     /// <summary>Creates a distance/horizon/representation decision.</summary>
+    /// <param name="distance">Observer-to-entity distance in caller-defined world units.</param>
+    /// <param name="horizon">Selected horizon retained for downstream bucket and cadence lookup.</param>
+    /// <param name="representation">Representation requested by the selected rule.</param>
     public ObserverRepresentationDecision(
         double distance,
         EventHorizon horizon,
