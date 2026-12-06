@@ -29,7 +29,7 @@ public readonly record struct RenderView
         Projection = projection;
     }
 
-    /// <summary>Gets whether this value contains a usable, explicitly initialized view and projection.</summary>
+    /// <summary>Gets whether this value contains finite, non-default view and projection matrices.</summary>
     /// <remarks>The default value of this struct is invalid because it contains zero matrices.</remarks>
     public bool IsValid =>
         float.IsFinite(ObserverPosition.X) &&
