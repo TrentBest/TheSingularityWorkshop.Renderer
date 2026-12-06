@@ -34,17 +34,51 @@ public sealed record RepresentationHorizonRule
 /// Retaining the horizon object lets downstream stages map the decision to its bucket without
 /// parsing a display name or reconstructing horizon identity.
 /// </remarks>
-public readonly record struct ObserverRepresentationDecision(
-    double Distance,
-    EventHorizon Horizon,
-    RepresentationTarget Representation,
-    bool MinimumRepresentationSatisfied = true)
+public readonly record struct ObserverRepresentationDecision
 {
+    /// <summary>Creates a distance/horizon/representation decision.</summary>
+    public ObserverRepresentationDecision(
+        double distance,
+        EventHorizon horizon,
+        RepresentationTarget representation)
+    {
+        Distance = distance;
+        Horizon = horizon;
+        Representation = representation;
+        MinimumRepresentationSatisfied = true;
+    }
+
+    /// <summary>Gets the observer-to-entity distance in caller-defined world units.</summary>
+    public double Distance { get; }
+
+    /// <summary>Gets the selected horizon object.</summary>
+    public EventHorizon Horizon { get; }
+
+    /// <summary>Gets the representation requested by the selected rule.</summary>
+    public RepresentationTarget Representation { get; }
+
+    /// <summary>
+    /// Gets whether the configured policy can satisfy the caller's requested representation floor.
+    /// Decisions made without a minimum requirement report true.
+    /// </summary>
+    public bool MinimumRepresentationSatisfied { get; init; }
+
     /// <summary>Gets the selected horizon's display name.</summary>
     public string HorizonName => Horizon.Name;
 
     /// <summary>Gets the selected horizon's preferred evaluation cadence.</summary>
     public double UpdatesPerSecond => Horizon.UpdatesPerSecond;
+
+    /// <summary>Deconstructs the decision into its original three public values.</summary>
+    public void Deconstruct(
+        out double distance,
+        out EventHorizon horizon,
+        out RepresentationTarget representation)
+    {
+        distance = Distance;
+        horizon = Horizon;
+        representation = Representation;
+    }
 }
 
 /// <summary>
@@ -251,10 +285,9 @@ public sealed class ObserverRepresentationPolicy
                 best = _rules[i];
         }
 
-        return new ObserverRepresentationDecision(
-            distance,
-            best.Horizon,
-            best.Representation,
-            MinimumRepresentationSatisfied: false);
+        return new ObserverRepresentationDecision(distance, best.Horizon, best.Representation)
+        {
+            MinimumRepresentationSatisfied = false
+        };
     }
 }
