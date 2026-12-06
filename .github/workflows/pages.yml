@@ -88,7 +88,7 @@ jobs:
                   {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"}
               ],
               "interactionMode": "domain-specific-observatory",
-              "controls": ["Next/Back buttons", "scene navigation", "left/right arrow keys", "observer-distance teaching slider"],
+              "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider"],
               "audio": {"enabled": False, "reason": "Silent experience; no audio asset or playback dependency"},
               "accessibility": {
                   "skip": "Direct scene navigation and immediate access to proof",
