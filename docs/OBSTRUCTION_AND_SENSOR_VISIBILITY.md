@@ -10,16 +10,16 @@ The first step is a cheap projected-rectangle test. It answers whether an obstru
 
 ## Pairwise data contract
 
-- Subject: stable entity/representation identity, projected bounds, depth, selected perception channel.
-- Obstruction: stable identity, projected bounds, depth, opacity, and the perception channels it blocks.
+- Subject: stable entity/representation identity, projected bounds, depth, exactly one selected perception channel.
+- Obstruction: stable identity, projected bounds, depth, opacity, and zero or more defined perception channels it blocks.
 - Observer: projection and channel policy; changing observer pose invalidates affected projected bounds.
 - Result: no occlusion, partial occlusion, full rectangle occlusion, or invalid input; include the covered fraction and whether the subject may be skipped for that channel.
 
-ProjectedRect uses a caller-defined projection-space coordinate system. Depth is also caller-defined, with the contract that smaller depth values mean nearer. This keeps the core independent of a graphics API and avoids introducing engine-specific vector types.
+The active channel is one defined flag, not a combined mask. The obstruction's blocked-channel mask may combine defined flags. Unknown bits, an empty active channel, or a multi-channel active value produce an explicit invalid result and **must not cull the subject**. ProjectedRect uses a caller-defined projection-space coordinate system. Depth is also caller-defined, with the contract that smaller depth values mean nearer. This keeps the core independent of a graphics API and avoids introducing engine-specific vector types.
 
 ## Ordering and rejection
 
-1. Detect invalid rectangles, depths, opacity, or an empty channel. Invalid data is reported explicitly and **must not cull the subject**; preserve it conservatively until a valid visibility result is available.
+1. Detect invalid rectangles, depths, opacity, or perception-channel values. Invalid data is reported explicitly and **must not cull the subject**; preserve it conservatively until a valid visibility result is available.
 2. If the obstruction is farther away, does not overlap, or does not block the active channel, retain the subject.
 3. A bounding rectangle alone never proves full occlusion. Only when a nearer opaque obstruction is explicitly marked as a known filled coverage rectangle and contains the complete subject rectangle may the subject be omitted for that perception channel.
 4. If the rectangles overlap only partially, keep the subject eligible and composite the obstruction after its behind-subject contribution, or use an equivalent depth/mask solution in the selected backend.
@@ -46,6 +46,6 @@ Visibility does not automatically delete an entity, disable simulation, or remov
 
 ## Current limits and proof
 
-The initial C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. Unit tests cover proven full suppression, uncertain bounding-box coverage, partial compositing, sensor-channel bypass, far-side obstruction, and invalid bounds.
+The initial C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. Tests cover proven full suppression, uncertain bounding-box coverage, partial compositing, sensor-channel bypass, far-side obstruction, invalid bounds, invalid active-channel masks, and unknown blocked-channel bits.
 
 It does not yet implement camera projection, pixel masks, multi-obstruction union, depth-buffer integration, thermal rendering, interaction reachability, or Event Horizon invalidation wiring. The next vertical slice should feed observer/obstruction revisions into visibility-cache invalidation and make a real sample demonstrate visible-light versus thermal output.

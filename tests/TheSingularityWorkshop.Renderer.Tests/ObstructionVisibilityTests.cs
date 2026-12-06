@@ -21,7 +21,6 @@ public sealed class ObstructionVisibilityTests
         Assert.Equal(1, result.SubjectCoverage);
     }
 
-
     [Fact]
     public void BoundingRectangleAloneDoesNotProveFullOcclusion()
     {
@@ -82,5 +81,43 @@ public sealed class ObstructionVisibilityTests
 
         Assert.Equal(OcclusionOutcome.InvalidInput, result.Outcome);
         Assert.True(result.RenderSubject);
+    }
+
+    [Theory]
+    [InlineData((PerceptionChannel)16)]
+    [InlineData(PerceptionChannel.Visible | PerceptionChannel.Thermal)]
+    public void InvalidActiveChannelReturnsInvalidResultWithoutCullingSubject(PerceptionChannel channel)
+    {
+        var result = ObstructionVisibility.Assess(
+            Subject, 0.8, Wall, 0.2, channel, PerceptionChannel.Visible);
+
+        Assert.Equal(OcclusionOutcome.InvalidInput, result.Outcome);
+        Assert.True(result.RenderSubject);
+        Assert.False(result.CompositeObstructionAfterSubject);
+    }
+
+    [Fact]
+    public void UndefinedBlockedChannelBitsReturnInvalidResultWithoutCullingSubject()
+    {
+        var result = ObstructionVisibility.Assess(
+            Subject, 0.8, Wall, 0.2,
+            PerceptionChannel.Visible, PerceptionChannel.Visible | (PerceptionChannel)16);
+
+        Assert.Equal(OcclusionOutcome.InvalidInput, result.Outcome);
+        Assert.True(result.RenderSubject);
+        Assert.False(result.CompositeObstructionAfterSubject);
+    }
+
+    [Fact]
+    public void MultipleDefinedBlockedChannelsAreAccepted()
+    {
+        var result = ObstructionVisibility.Assess(
+            Subject, 0.8, Wall, 0.2,
+            PerceptionChannel.Thermal,
+            PerceptionChannel.Visible | PerceptionChannel.Thermal,
+            fullCoverageGuaranteed: true);
+
+        Assert.Equal(OcclusionOutcome.FullyOccluded, result.Outcome);
+        Assert.False(result.RenderSubject);
     }
 }
