@@ -255,6 +255,9 @@ public sealed class ObserverRepresentationPolicy
         double hysteresisDistance,
         RepresentationTarget minimumRepresentation)
     {
+        if (!Enum.IsDefined(minimumRepresentation))
+            throw new ArgumentOutOfRangeException(nameof(minimumRepresentation));
+
         var hysteresisDecision = Select(distance, currentHorizon, hysteresisDistance);
         if ((int)hysteresisDecision.Representation >= (int)minimumRepresentation)
             return hysteresisDecision;
