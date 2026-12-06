@@ -134,7 +134,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
     <div class="eyebrow">Evidence classification</div><h3>What is—and is not—proven</h3>
     <p class="tiny"><b style="color:var(--green)">Implemented:</b> tested CPU-side policy, bucket, invalidation, handoff, reduction, and frame contracts.</p>
     <p class="tiny"><b style="color:var(--gold)">Next:</b> real world snapshot + resource catalog + stable identity continuity.</p>
-    <p class="tiny"><b style="color:var(--cyan)">Policy guarantee:</b> a caller-supplied minimum representation can promote selection immediately through a distance hysteresis band; if no configured rule can satisfy it, the decision reports that explicitly.</p>
+    <p class="tiny"><b style="color:var(--cyan)">Policy guarantee:</b> a caller-supplied minimum representation can promote selection immediately through a distance hysteresis band; if no configured rule can satisfy it, the policy reports MinimumRepresentationSatisfied = false.</p>
     <p class="tiny"><b style="color:var(--cyan)">Frame provenance:</b> a RenderFrame can carry its source ID and revision. Observer revision, completeness, and failure state remain separate host contracts.</p>
     <p class="tiny"><b style="color:var(--red)">Not claimed:</b> production GPU backend, physical-device frame execution, or measured end-to-end speedup.</p>
   </section>
