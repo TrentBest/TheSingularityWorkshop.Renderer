@@ -118,22 +118,18 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (currentHorizon is not null || hysteresisDistance != 0)
+            var usesHysteresis = currentHorizon is not null || hysteresisDistance != 0;
+            var decision = (usesHysteresis, minimumRepresentation) switch
             {
-                if (minimumRepresentation.HasValue)
-                {
-                    throw new ArgumentException(
-                        "Hysteresis selection and a minimum representation requirement cannot be combined in one evaluation.",
-                        nameof(minimumRepresentation));
-                }
-
-                var hysteresisDecision = _policy.Select(distance, currentHorizon, hysteresisDistance);
-                return EvaluateDecision(hysteresisDecision, sourceRevision, observerRevision, now, bucketName);
-            }
-
-            var decision = minimumRepresentation is { } minimum
-                ? _policy.Select(distance, minimum)
-                : _policy.Select(distance);
+                (true, { } minimum) =>
+                    _policy.Select(distance, currentHorizon, hysteresisDistance, minimum),
+                (true, null) =>
+                    _policy.Select(distance, currentHorizon, hysteresisDistance),
+                (false, { } minimum) =>
+                    _policy.Select(distance, minimum),
+                _ =>
+                    _policy.Select(distance)
+            };
             return EvaluateDecision(decision, sourceRevision, observerRevision, now, bucketName);
         }
     }
