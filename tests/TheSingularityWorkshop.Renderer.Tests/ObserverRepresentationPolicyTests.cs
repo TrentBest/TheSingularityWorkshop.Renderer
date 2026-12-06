@@ -63,6 +63,49 @@ public sealed class ObserverRepresentationPolicyTests
     }
 
     [Fact]
+    public void Select_WithHysteresisEnforcesMinimumRepresentationImmediately()
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out _, out var distant);
+
+        var decision = policy.Select(
+            distance: 4.5,
+            currentHorizon: distant,
+            hysteresisDistance: 1,
+            minimumRepresentation: RepresentationTarget.Interactive);
+
+        Assert.Equal(RepresentationTarget.Interactive, decision.Representation);
+        Assert.Equal("Interactive", decision.HorizonName);
+        Assert.True(decision.MinimumRepresentationSatisfied);
+    }
+
+    [Fact]
+    public void Select_WithHysteresisRetainsCurrentHorizonWhenItAlreadyMeetsMinimum()
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out _, out var distant);
+
+        var decision = policy.Select(
+            distance: 4.5,
+            currentHorizon: distant,
+            hysteresisDistance: 1,
+            minimumRepresentation: RepresentationTarget.Distant);
+
+        Assert.Same(distant, decision.Horizon);
+        Assert.Equal(RepresentationTarget.Distant, decision.Representation);
+        Assert.True(decision.MinimumRepresentationSatisfied);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(99)]
+    public void Select_WithHysteresisRejectsUndefinedMinimumRepresentation(int minimum)
+    {
+        var policy = CreatePolicyWithHysteresisHorizons(out _, out var distant);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            policy.Select(4.5, distant, 1, (RepresentationTarget)minimum));
+    }
+
+    [Fact]
     public void Select_WithMinimumRepresentationRejectsUndefinedTarget()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
