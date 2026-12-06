@@ -95,6 +95,18 @@ public sealed class ObserverRepresentationPolicyTests
     }
 
     [Fact]
+    public void Decision_PreservesOriginalThreeValueDeconstruction()
+    {
+        var decision = CreatePolicy().Select(2.5);
+
+        var (distance, horizon, representation) = decision;
+
+        Assert.Equal(2.5, distance);
+        Assert.Equal("Near", horizon.Name);
+        Assert.Equal(RepresentationTarget.Near, representation);
+    }
+
+    [Fact]
     public void Constructor_RejectsEmptyRules()
     {
         Assert.Throws<ArgumentException>(() =>
