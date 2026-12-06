@@ -100,6 +100,14 @@ The adapter may optimize submission, but it must not silently reintroduce high-d
 
 This is intentionally not a GPU API abstraction. It is a **GPU input contract**.
 
+### Snapshot validity and limits
+
+`RenderView` and `RenderDrawCommand` are value types, so C# can create their zero-initialized `default` values without invoking their validating constructors. Both now expose `IsValid`; a default view is invalid because its view/projection matrices are zero, and a default draw command is invalid because its geometry/material resource identifiers are unassigned. Undefined `RendererRepresentation` values are rejected.
+
+`RenderFrame` fails closed: it rejects an invalid view and any invalid command before exposing its immutable ordered snapshot. This guarantees that the frame contains structurally valid command values, not that referenced resources exist or that index/instance ranges fit their backing buffers. Those checks require the consumer's resource catalog and remain the adapter/host's responsibility.
+
+The provenance overload records a source identifier and non-negative source revision. It identifies the snapshot the producer says it consumed; it does not independently verify that the source was authoritative or that the resource catalog matches that revision.
+
 ## Why this matters
 
 A renderer can be GPU-bound and still be architecturally CPU-wrong. If the CPU generates a full-fidelity command for every entity before the GPU sees the workload, the GPU becomes an expensive place to discover that most of the work was unnecessary.
