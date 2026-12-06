@@ -233,6 +233,36 @@ public sealed class ObserverRepresentationPolicy
     }
 
     /// <summary>
+    /// Selects using distance hysteresis while enforcing a caller-supplied minimum representation.
+    /// </summary>
+    /// <param name="distance">Distance from the observer in world units.</param>
+    /// <param name="currentHorizon">Previously selected horizon, or null when there is no prior selection.</param>
+    /// <param name="hysteresisDistance">Non-negative distance margin required before changing the baseline horizon.</param>
+    /// <param name="minimumRepresentation">The least detailed representation acceptable to the caller.</param>
+    /// <returns>
+    /// The hysteresis-retained distance rule when it meets the requirement; otherwise the least-detailed
+    /// configured rule that satisfies the requirement. If no rule can satisfy it, the most detailed
+    /// available rule is returned and the decision reports the unmet requirement.
+    /// </returns>
+    /// <remarks>
+    /// Hysteresis stabilizes the distance-selected baseline. A minimum representation requirement is
+    /// a correctness floor and may promote immediately, even while the baseline remains inside its
+    /// hysteresis band. The caller retains ownership of prior horizon state.
+    /// </remarks>
+    public ObserverRepresentationDecision Select(
+        double distance,
+        EventHorizon? currentHorizon,
+        double hysteresisDistance,
+        RepresentationTarget minimumRepresentation)
+    {
+        var hysteresisDecision = Select(distance, currentHorizon, hysteresisDistance);
+        if ((int)hysteresisDecision.Representation >= (int)minimumRepresentation)
+            return hysteresisDecision;
+
+        return Select(distance, minimumRepresentation);
+    }
+
+    /// <summary>
     /// Selects using distance while honoring a caller-supplied minimum representation requirement.
     /// </summary>
     /// <param name="distance">Distance from the observer in world units.</param>
