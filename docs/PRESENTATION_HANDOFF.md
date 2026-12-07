@@ -4,7 +4,7 @@
 
 > Renderer decides what an observer needs to perceive. It does not decide how a host arranges its panels or which UI framework manifests the result.
 
-**Status:** Responsibility contract plus a verified deterministic CPU vertical proof. Renderer policy, FSM-backed coordinator/bucket refresh, prepared-representation handoff, `RenderFrame`, and a Visualize → GUI.SVG adapter are exercised together. The proof uses fixture-owned source data; it is not yet a production Experience/world-source pipeline or a native/GPU runtime.
+**Status:** Responsibility contract plus two complementary CPU integration proofs. The deterministic observer proof composes Renderer policy, FSM-backed coordinator/bucket refresh, prepared-representation handoff, `RenderFrame`, and Visualize → GUI.SVG using a synthetic fixture. Separately, the Experience-owned Capsule Clinic integration captures authoritative state with a session-issued source revision, builds coarse/detailed frames and a resource catalog, and gates stale promotion through Renderer bucket/handoff contracts. Both are CPU/SVG and source-linked proofs; neither is a native/GPU runtime or a production graphics backend.
 
 ## 1. Responsibility map
 
@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | Authoritative world/experience | Identity, state, semantics, domain truth | Experience | External input |
 | Observer context | Viewpoint, intent, perception needs, visibility inputs | Experience / observer provider | Contracts exist in part |
-| Representation policy | Event Horizon and observer-relative detail/work decisions | Renderer | Deterministic CPU vertical proof; production source integration remains open |
+| Representation policy | Event Horizon and observer-relative detail/work decisions | Renderer | Synthetic observer proof plus Capsule Clinic consumer-owned source/revision handoff; broader production integration remains open |
 | Frame snapshot | Ordered, renderer-neutral draw-command snapshot | Renderer | Executable CPU proof emits selected ordered frames with source provenance |
 | Backend execution | Convert frame data into a particular presentation form | Visualize or another adapter | Visualize/GUI.SVG CPU adapter proof exists; native/GPU execution remains unproven |
 | Panel placement | Choose panel identity, size, docking, arrangement, and host lifecycle | GUI / application host | Outside Renderer |
@@ -89,9 +89,11 @@ This is a contract gap, not a request to add speculative fields to the public AP
 
 ## 4. Evidence boundaries
 
-**Verified CPU path:** `samples/EventHorizonFrameHandoffProof` composes observer selection, the FSM-backed coordinator, refresh-ticket acceptance/rejection, hysteresis, source/observer revision invalidation, gap-free representation handoff, unrelated cache reuse, and selected `RenderFrame` output. Visualize's [observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) consumes the pending and committed frames through its GUI.SVG adapter.
+**Verified synthetic observer CPU path:** `samples/EventHorizonFrameHandoffProof` composes observer selection, the FSM-backed coordinator, refresh-ticket acceptance/rejection, hysteresis, source/observer revision invalidation, gap-free representation handoff, unrelated cache reuse, and selected `RenderFrame` output. Visualize's [observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) consumes the pending and committed frames through its GUI.SVG adapter.
 
-**Remaining integration gap:** the source fixture is synthetic. The next milestone is a consumer-owned world/Experience snapshot and real resource/catalog preparation, retaining authoritative identity and source revisions. A proof fixture is not a complete production runtime.
+**Verified consumer-owned Capsule Clinic path:** Experiences `development` owns `integrations/CapsuleClinic.VisualizeIntegration`. `CapsuleClinicLocalSession.CapturePresentationSnapshot()` captures an immutable arena snapshot with its monotonic source revision; `CapsuleClinicRenderFrameFactory` preserves that revision in the detailed Renderer frame and creates a Visualize resource catalog; `CapsuleClinicCoarseFrameFactory` creates a lower-detail semantic frame from the same snapshot. `CapsuleClinicRepresentationHandoff` keeps the coarse frame selected while detailed geometry is prepared, requires the matching bucket refresh to complete, requires fixed four-pane coverage, and commits only while source and observer revisions still match. The Experiences exact-head build/test run [#1865](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/actions/runs/47934267263) passed, including the Capsule Clinic and source-integration test jobs. This is a source-linked CPU/SVG integration proof; the resource catalog is a deterministic fixture catalog, not a production GPU resource residency system. The Visualize repository's current independent build/proof lane is separately blocked by a checked-out FSM_API compile mismatch (`FSMHandle.HasExitedCurrentState` is unavailable in that source revision), so that lane is not described as green.
+
+**Remaining integration gap:** replace the fixture resource catalog with consumer/host-resolved resource preparation; exercise multiple observers in one workload; measure avoided work against an equivalent baseline; and integrate visibility/semantic observations with the selected representation path. The Capsule Clinic proof is a real Experience snapshot consumer, not a complete production world runtime.
 
 **Not proven by SVG output:** native/GPU execution, depth testing, general clipping, production lighting, hardware cost, or a performance improvement on a real graphics device.
 
