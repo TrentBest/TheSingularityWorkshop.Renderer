@@ -120,4 +120,93 @@ public sealed class ObstructionVisibilityTests
         Assert.Equal(OcclusionOutcome.FullyOccluded, result.Outcome);
         Assert.False(result.RenderSubject);
     }
+    [Fact]
+    public void OverlappingObstructionsUseGeometricUnionInsteadOfSummedCoverage()
+    {
+        var subject = new ProjectedRect(0.4, 0.4, 0.2, 0.2);
+        var obstructions = new[]
+        {
+            new ObstructionProjection(new ProjectedRect(0.35, 0.35, 0.17, 0.3), 0.2, PerceptionChannel.Visible, FullCoverageGuaranteed: true),
+            new ObstructionProjection(new ProjectedRect(0.48, 0.35, 0.17, 0.3), 0.3, PerceptionChannel.Visible, FullCoverageGuaranteed: true)
+        };
+        var result = ObstructionVisibility.AssessAgainstMany(subject, 0.8, obstructions, PerceptionChannel.Visible);
+        Assert.Equal(OcclusionOutcome.FullyOccluded, result.Outcome);
+        Assert.False(result.RenderSubject);
+        Assert.Equal(1, result.SubjectCoverage, 10);
+        Assert.Equal(2, result.ContributingObstructions);
+        Assert.True(obstructions.Sum(item => item.Bounds.IntersectionArea(subject) / subject.Area) > 1);
+    }
+
+    [Fact]
+    public void DisjointObstructionsLeaveAnUncoveredGap()
+    {
+        var subject = new ProjectedRect(0.4, 0.4, 0.2, 0.2);
+        var obstructions = new[]
+        {
+            new ObstructionProjection(new ProjectedRect(0.4, 0.4, 0.09, 0.2), 0.2, PerceptionChannel.Visible, FullCoverageGuaranteed: true),
+            new ObstructionProjection(new ProjectedRect(0.51, 0.4, 0.09, 0.2), 0.3, PerceptionChannel.Visible, FullCoverageGuaranteed: true)
+        };
+        var result = ObstructionVisibility.AssessAgainstMany(subject, 0.8, obstructions, PerceptionChannel.Visible);
+        Assert.Equal(OcclusionOutcome.PartiallyOccluded, result.Outcome);
+        Assert.True(result.RenderSubject);
+        Assert.Equal(0.9, result.SubjectCoverage, 10);
+    }
+
+    [Fact]
+    public void CompleteCoverageCanBeFormedByMultipleRectangles()
+    {
+        var subject = new ProjectedRect(0, 0, 1, 1);
+        var obstructions = new[]
+        {
+            new ObstructionProjection(new ProjectedRect(0, 0, 0.5, 1), 0.1, PerceptionChannel.Visible, FullCoverageGuaranteed: true),
+            new ObstructionProjection(new ProjectedRect(0.5, 0, 0.5, 1), 0.2, PerceptionChannel.Visible, FullCoverageGuaranteed: true)
+        };
+        var result = ObstructionVisibility.AssessAgainstMany(subject, 1, obstructions, PerceptionChannel.Visible);
+        Assert.Equal(OcclusionOutcome.FullyOccluded, result.Outcome);
+        Assert.False(result.RenderSubject);
+        Assert.Equal(1, result.SubjectCoverage, 10);
+    }
+
+    [Fact]
+    public void ThermalChannelRemainsAvailableWhenWallsOnlyBlockVisibleLight()
+    {
+        var subject = new ProjectedRect(0.4, 0.4, 0.2, 0.2);
+        var walls = new[]
+        {
+            new ObstructionProjection(new ProjectedRect(0.35, 0.35, 0.17, 0.3), 0.2, PerceptionChannel.Visible, FullCoverageGuaranteed: true),
+            new ObstructionProjection(new ProjectedRect(0.48, 0.35, 0.17, 0.3), 0.3, PerceptionChannel.Visible, FullCoverageGuaranteed: true)
+        };
+        var visible = ObstructionVisibility.AssessAgainstMany(subject, 0.8, walls, PerceptionChannel.Visible);
+        var thermal = ObstructionVisibility.AssessAgainstMany(subject, 0.8, walls, PerceptionChannel.Thermal);
+        Assert.Equal(OcclusionOutcome.FullyOccluded, visible.Outcome);
+        Assert.False(visible.RenderSubject);
+        Assert.Equal(OcclusionOutcome.Unobstructed, thermal.Outcome);
+        Assert.True(thermal.RenderSubject);
+    }
+
+    [Fact]
+    public void BehindOrTranslucentObstructionsCannotSuppressSubject()
+    {
+        var subject = new ProjectedRect(0, 0, 1, 1);
+        var obstructions = new[]
+        {
+            new ObstructionProjection(new ProjectedRect(0, 0, 1, 1), 2, PerceptionChannel.Visible, FullCoverageGuaranteed: true),
+            new ObstructionProjection(new ProjectedRect(0, 0, 1, 1), 0.1, PerceptionChannel.Visible, Opacity: 0.4, FullCoverageGuaranteed: true)
+        };
+        var result = ObstructionVisibility.AssessAgainstMany(subject, 1, obstructions, PerceptionChannel.Visible);
+        Assert.Equal(OcclusionOutcome.OcclusionUncertain, result.Outcome);
+        Assert.True(result.RenderSubject);
+    }
+
+    [Fact]
+    public void InvalidObstructionNeverAllowsCulling()
+    {
+        var result = ObstructionVisibility.AssessAgainstMany(
+            new ProjectedRect(0, 0, 1, 1), 1,
+            [new ObstructionProjection(new ProjectedRect(0, 0, -1, 1), 0, PerceptionChannel.Visible)],
+            PerceptionChannel.Visible);
+        Assert.Equal(OcclusionOutcome.InvalidInput, result.Outcome);
+        Assert.True(result.RenderSubject);
+    }
+
 }
