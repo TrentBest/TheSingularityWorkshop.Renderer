@@ -1,6 +1,6 @@
 # Obstruction and sensor-specific visibility
 
-**Status:** Direction and first pure-model contract. This is not yet wired to the production render path.
+**Status:** Pairwise visibility model plus deterministic bucket-invalidation contract. This is not yet wired to the production render path.
 
 ## Why it exists
 
@@ -46,6 +46,8 @@ Visibility does not automatically delete an entity, disable simulation, or remov
 
 ## Current limits and proof
 
-The initial C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. Tests cover proven full suppression, uncertain bounding-box coverage, partial compositing, sensor-channel bypass, far-side obstruction, invalid bounds, invalid active-channel masks, and unknown blocked-channel bits.
+The C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. Focused tests cover proven full suppression, uncertain bounding-box coverage, partial compositing, sensor-channel bypass, far-side obstruction, malformed channel masks, and conservative invalid-input handling.
 
-It does not yet implement camera projection, pixel masks, multi-obstruction union, depth-buffer integration, thermal rendering, interaction reachability, or Event Horizon invalidation wiring. The next vertical slice should feed observer/obstruction revisions into visibility-cache invalidation and make a real sample demonstrate visible-light versus thermal output.
+`VisibilityBucketInvalidationTests` now composes the existing `EventHorizonBucket` source revisions with `EventHorizonBucketDependencyGraph`: observer-projection and obstruction-set revisions independently invalidate a visibility result and its transitive geometry output, stale in-flight visibility work is rejected, and unrelated simulation work remains reusable. This proves the cache-invalidation policy seam only; it does not wire visibility into a production render path.
+
+Camera projection, pixel masks, multi-obstruction union, depth-buffer integration, thermal rendering, interaction reachability, and a real consumer-owned observer/obstruction feed remain unimplemented. The next vertical slice is a deterministic multi-obstruction resolver and a visible-light-versus-thermal consumer proof.
