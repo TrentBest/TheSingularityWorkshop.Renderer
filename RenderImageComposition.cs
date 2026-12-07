@@ -1,6 +1,7 @@
 namespace TheSingularityWorkshop.Renderer;
 
 /// <summary>Stable identity for a retained presentation image, distinct from geometry/material resources.</summary>
+/// <param name="Value">The stable retained-image identifier.</param>
 public readonly record struct RenderImageId(ulong Value)
 {
     /// <summary>Gets whether this identity is assigned.</summary>
