@@ -66,6 +66,7 @@ These are baseline statements to preserve and verify against implementation and 
 - [x] Model selection changes, source revisions, cache invalidation, refresh due/not-due, and valid cached reuse as separate conditions.
 - [x] Connect distance-based policy to FSM-backed representation state and the selected horizon bucket's refresh ticket/reuse decision through `ObserverRepresentationCoordinator`. It returns work decisions but leaves actual output generation and ticket completion to the host.
 - [x] Implement dependency invalidation, refresh tickets, explicit reuse counters, and safe representation handoff in the bucket model; retain end-to-end integration verification as a separate task.
+- [x] Prove independent observer-projection and obstruction-set source revisions fan into a visibility bucket, invalidate its transitive geometry output, reject stale visibility refreshes, and leave unrelated simulation reusable through the existing dependency graph. This is cache-policy evidence, not production occlusion or render-path integration.
 - [ ] Prove that a new display frame does not automatically force every horizon to recompute in a connected observer-to-presentation workload.
 - [ ] Test event-triggered refresh alongside cadence-triggered refresh in the integrated FSM path.
 - [ ] Measure scheduler and bucket-transfer costs independently from representation work.
