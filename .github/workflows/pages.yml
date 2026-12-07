@@ -161,7 +161,7 @@ jobs:
               raise SystemExit("Arrival duration must satisfy the shared 20–45 second guidance")
           if arrival.get("audioEnabled") is not False or not arrival.get("skipAvailable") or not arrival.get("replayAvailable"):
               raise SystemExit("Arrival must be silent and provide Skip and Replay")
-          if 'aria-label="Silent five-beat opening sequence"' not in page or "arrival-beat" not in page:
+          if 'aria-label="Silent five-beat opening sequence"' not in page or "animation:arrival-beat 5s" not in page:
               raise SystemExit("Light Foundry cinematic sequence is missing")
           if len(declaration.get("beats", [])) < 6 or not declaration.get("handoffs"):
               raise SystemExit("Destination declaration lacks scene beats or Workshop passages")
