@@ -5,24 +5,45 @@ namespace TheSingularityWorkshop.Renderer;
 /// <summary>The platform-neutral result of observer-relative rendering decisions for one frame.</summary>
 public sealed class RenderFrame
 {
-    /// <summary>Creates a frame without source provenance.</summary>
+    /// <summary>Creates a frame without source provenance or retained-image compositions.</summary>
     public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
-        : this(view, commands, null, 0, true)
+        : this(view, commands, null, 0, Array.Empty<RenderImageComposition>(), true)
+    {
+    }
+
+    /// <summary>Creates a frame with ordered retained-image compositions and no scene-source provenance.</summary>
+    public RenderFrame(
+        RenderView view,
+        IEnumerable<RenderDrawCommand> commands,
+        IEnumerable<RenderImageComposition> imageCompositions)
+        : this(view, commands, null, 0, imageCompositions, true)
     {
     }
 
     /// <summary>Creates a frame associated with the exact source snapshot revision it consumes.</summary>
     /// <remarks>
-    /// The frame owns a stable command snapshot. The source sequence may be reused or mutated by its
-    /// producer after construction without changing this frame. Backends should consume the snapshot
-    /// directly and avoid making another copy unless their own lifetime or threading contract requires it.
+    /// The frame owns stable command and image-composition snapshots. Source sequences may be reused or
+    /// mutated by their producer after construction without changing this frame. Image pixel payloads
+    /// remain owned by the image provider/visualization layer and are not copied into Renderer.
     /// </remarks>
     public RenderFrame(
         RenderView view,
         IEnumerable<RenderDrawCommand> commands,
         string sourceId,
         long sourceRevision)
-        : this(view, commands, sourceId, sourceRevision, true)
+        : this(view, commands, sourceId, sourceRevision, Array.Empty<RenderImageComposition>(), true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+    }
+
+    /// <summary>Creates a source-provenanced frame with ordered retained-image references.</summary>
+    public RenderFrame(
+        RenderView view,
+        IEnumerable<RenderDrawCommand> commands,
+        string sourceId,
+        long sourceRevision,
+        IEnumerable<RenderImageComposition> imageCompositions)
+        : this(view, commands, sourceId, sourceRevision, imageCompositions, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
@@ -32,6 +53,7 @@ public sealed class RenderFrame
         IEnumerable<RenderDrawCommand> commands,
         string? sourceId,
         long sourceRevision,
+        IEnumerable<RenderImageComposition> imageCompositions,
         bool _)
     {
         ArgumentNullException.ThrowIfNull(commands);
@@ -50,6 +72,7 @@ public sealed class RenderFrame
 
         View = view;
         Commands = Array.AsReadOnly(snapshot);
+        ImageCompositions = RenderImageCompositionValidation.Snapshot(imageCompositions, nameof(imageCompositions));
         SourceId = sourceId;
         SourceRevision = sourceRevision;
     }
@@ -59,6 +82,9 @@ public sealed class RenderFrame
 
     /// <summary>Gets the immutable ordered command snapshot selected for this frame.</summary>
     public IReadOnlyList<RenderDrawCommand> Commands { get; }
+
+    /// <summary>Gets retained-image references in back-to-front composition order; no pixel payloads are stored here.</summary>
+    public IReadOnlyList<RenderImageComposition> ImageCompositions { get; }
 
     /// <summary>Gets the authoritative source identifier, or null for an unprovenanced frame.</summary>
     public string? SourceId { get; }
