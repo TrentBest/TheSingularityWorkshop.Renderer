@@ -44,6 +44,23 @@ public readonly record struct OcclusionAssessment(
     bool RenderSubject,
     bool CompositeObstructionAfterSubject);
 
+
+/// <summary>One projected obstruction candidate for a multi-obstruction visibility assessment.</summary>
+public readonly record struct ObstructionProjection(
+    ProjectedRect Bounds,
+    double Depth,
+    PerceptionChannel BlockedChannels,
+    double Opacity = 1,
+    bool FullCoverageGuaranteed = false);
+
+/// <summary>Conservative union assessment across multiple projected obstruction rectangles.</summary>
+public readonly record struct MultiOcclusionAssessment(
+    OcclusionOutcome Outcome,
+    double SubjectCoverage,
+    bool RenderSubject,
+    bool CompositeObstructionAfterSubject,
+    int ContributingObstructions);
+
 /// <summary>
 /// Performs a cheap observer-relative broad-phase test before detailed visibility work.
 /// Depth values use the caller's convention, provided smaller values mean nearer.
@@ -127,4 +144,122 @@ public static class ObstructionVisibility
 
         return new OcclusionAssessment(OcclusionOutcome.PartiallyOccluded, coverage, true, true);
     }
+    /// <summary>
+    /// Assesses the geometric union of multiple nearer, channel-blocking obstruction rectangles.
+    /// Only opaque obstructions whose bounds are explicitly guaranteed to be filled contribute
+    /// to suppressing coverage. Uncertain or translucent overlaps keep the subject eligible.
+    /// </summary>
+    /// <remarks>
+    /// Coverage is an exact rectangle-union calculation in the caller's projection space, not
+    /// a pixel mask, mesh silhouette, depth-buffer query, or general transparency compositor.
+    /// Invalid input conservatively retains the subject.
+    /// </remarks>
+    public static MultiOcclusionAssessment AssessAgainstMany(
+        ProjectedRect subjectBounds,
+        double subjectDepth,
+        IReadOnlyList<ObstructionProjection>? obstructions,
+        PerceptionChannel channel)
+    {
+        var channelValue = (int)channel;
+        var invalidChannel = channelValue == 0 ||
+            (channelValue & (channelValue - 1)) != 0 ||
+            (channel & ~AllChannels) != 0;
+
+        if (!subjectBounds.IsValid || !double.IsFinite(subjectDepth) ||
+            !double.IsFinite(subjectBounds.X + subjectBounds.Width) ||
+            !double.IsFinite(subjectBounds.Y + subjectBounds.Height) ||
+            !double.IsFinite(subjectBounds.Area) || subjectBounds.Area <= 0 ||
+            obstructions is null || invalidChannel)
+            return new MultiOcclusionAssessment(OcclusionOutcome.InvalidInput, 0, true, false, 0);
+
+        var subjectRight = subjectBounds.X + subjectBounds.Width;
+        var subjectBottom = subjectBounds.Y + subjectBounds.Height;
+        var knownCoverage = new List<ClippedObstruction>();
+        var hasUncertainOverlap = false;
+        var contributors = 0;
+
+        foreach (var obstruction in obstructions)
+        {
+            var blockedValue = (int)obstruction.BlockedChannels;
+            if (!obstruction.Bounds.IsValid ||
+                !double.IsFinite(obstruction.Bounds.X + obstruction.Bounds.Width) ||
+                !double.IsFinite(obstruction.Bounds.Y + obstruction.Bounds.Height) ||
+                !double.IsFinite(obstruction.Depth) || !double.IsFinite(obstruction.Opacity) ||
+                obstruction.Opacity < 0 || obstruction.Opacity > 1 ||
+                (obstruction.BlockedChannels & ~AllChannels) != 0)
+                return new MultiOcclusionAssessment(OcclusionOutcome.InvalidInput, 0, true, false, contributors);
+
+            if (obstruction.Depth >= subjectDepth || (blockedValue & channelValue) == 0 ||
+                obstruction.Opacity <= 0 || !obstruction.Bounds.Overlaps(subjectBounds))
+                continue;
+
+            contributors++;
+            var left = Math.Max(subjectBounds.X, obstruction.Bounds.X);
+            var top = Math.Max(subjectBounds.Y, obstruction.Bounds.Y);
+            var right = Math.Min(subjectRight, obstruction.Bounds.X + obstruction.Bounds.Width);
+            var bottom = Math.Min(subjectBottom, obstruction.Bounds.Y + obstruction.Bounds.Height);
+            if (obstruction.Opacity >= 1 && obstruction.FullCoverageGuaranteed)
+                knownCoverage.Add(new ClippedObstruction(left, top, right, bottom));
+            else
+                hasUncertainOverlap = true;
+        }
+
+        if (knownCoverage.Count == 0)
+            return hasUncertainOverlap
+                ? new MultiOcclusionAssessment(OcclusionOutcome.OcclusionUncertain, 0, true, true, contributors)
+                : new MultiOcclusionAssessment(OcclusionOutcome.Unobstructed, 0, true, false, 0);
+
+        var xEdges = new List<double> { subjectBounds.X, subjectRight };
+        foreach (var rectangle in knownCoverage)
+        {
+            xEdges.Add(rectangle.Left);
+            xEdges.Add(rectangle.Right);
+        }
+        xEdges.Sort();
+
+        var unionArea = 0d;
+        var fullyCovered = true;
+        for (var index = 0; index < xEdges.Count - 1; index++)
+        {
+            var left = xEdges[index];
+            var right = xEdges[index + 1];
+            if (right <= left)
+                continue;
+
+            var intervals = knownCoverage
+                .Where(rectangle => rectangle.Left <= left && rectangle.Right >= right)
+                .Select(rectangle => (rectangle.Top, rectangle.Bottom))
+                .OrderBy(interval => interval.Top)
+                .ThenBy(interval => interval.Bottom)
+                .ToArray();
+
+            var coveredTo = subjectBounds.Y;
+            var coveredHeight = 0d;
+            foreach (var interval in intervals)
+            {
+                if (interval.Top > coveredTo)
+                    fullyCovered = false;
+                if (interval.Bottom > coveredTo)
+                {
+                    coveredHeight += interval.Bottom - Math.Max(interval.Top, coveredTo);
+                    coveredTo = interval.Bottom;
+                }
+            }
+            if (coveredTo < subjectBottom)
+                fullyCovered = false;
+            unionArea += (right - left) * coveredHeight;
+        }
+
+        var coverage = Math.Clamp(unionArea / subjectBounds.Area, 0, 1);
+        if (fullyCovered)
+            return new MultiOcclusionAssessment(OcclusionOutcome.FullyOccluded, coverage, false, false, contributors);
+        if (unionArea > 0)
+            return new MultiOcclusionAssessment(OcclusionOutcome.PartiallyOccluded, coverage, true, true, contributors);
+        return hasUncertainOverlap
+            ? new MultiOcclusionAssessment(OcclusionOutcome.OcclusionUncertain, 0, true, true, contributors)
+            : new MultiOcclusionAssessment(OcclusionOutcome.Unobstructed, 0, true, false, contributors);
+    }
+
+    private readonly record struct ClippedObstruction(double Left, double Top, double Right, double Bottom);
+
 }
