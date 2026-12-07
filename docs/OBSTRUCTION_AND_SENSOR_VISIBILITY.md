@@ -1,6 +1,6 @@
 # Obstruction and sensor-specific visibility
 
-**Status:** Pairwise visibility model plus deterministic bucket-invalidation contract. This is not yet wired to the production render path.
+**Status:** Pairwise and multi-obstruction CPU visibility-policy models plus deterministic bucket-invalidation contract. The visibility policy is not yet wired to the production render path.
 
 ## Why it exists
 
