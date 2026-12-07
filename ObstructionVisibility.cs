@@ -46,6 +46,11 @@ public readonly record struct OcclusionAssessment(
 
 
 /// <summary>One projected obstruction candidate for a multi-obstruction visibility assessment.</summary>
+/// <param name="Bounds">Projected rectangle in the caller's coordinate system.</param>
+/// <param name="Depth">Depth value; smaller values mean nearer.</param>
+/// <param name="BlockedChannels">Defined perception channels blocked by this obstruction.</param>
+/// <param name="Opacity">Opacity from zero (clear) to one (opaque).</param>
+/// <param name="FullCoverageGuaranteed">Whether the bounds describe a known filled surface.</param>
 public readonly record struct ObstructionProjection(
     ProjectedRect Bounds,
     double Depth,
@@ -54,6 +59,11 @@ public readonly record struct ObstructionProjection(
     bool FullCoverageGuaranteed = false);
 
 /// <summary>Conservative union assessment across multiple projected obstruction rectangles.</summary>
+/// <param name="Outcome">Combined occlusion outcome.</param>
+/// <param name="SubjectCoverage">Union coverage fraction from zero to one.</param>
+/// <param name="RenderSubject">Whether the subject remains eligible for this channel.</param>
+/// <param name="CompositeObstructionAfterSubject">Whether partial or uncertain obstruction compositing is required.</param>
+/// <param name="ContributingObstructions">Number of nearer overlapping obstructions that block the active channel.</param>
 public readonly record struct MultiOcclusionAssessment(
     OcclusionOutcome Outcome,
     double SubjectCoverage,
@@ -149,6 +159,11 @@ public static class ObstructionVisibility
     /// Only opaque obstructions whose bounds are explicitly guaranteed to be filled contribute
     /// to suppressing coverage. Uncertain or translucent overlaps keep the subject eligible.
     /// </summary>
+    /// <param name="subjectBounds">Projected subject rectangle.</param>
+    /// <param name="subjectDepth">Subject depth; smaller values mean nearer.</param>
+    /// <param name="obstructions">Obstruction candidates, or null when input is invalid.</param>
+    /// <param name="channel">Exactly one active perception channel.</param>
+    /// <returns>A conservative union-coverage assessment.</returns>
     /// <remarks>
     /// Coverage is an exact rectangle-union calculation in the caller's projection space, not
     /// a pixel mask, mesh silhouette, depth-buffer query, or general transparency compositor.
