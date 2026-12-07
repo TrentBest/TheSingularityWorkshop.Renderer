@@ -138,7 +138,8 @@ jobs:
               'data-scene="3"', 'data-scene="4"', 'id="replay"',
               'data-go="3"', 'data-go="4"', 'data-go="5"', 'prefers-reduced-motion', 'aria-label=',
               'Not live Renderer execution', 'assets/living-event-horizons.svg',
-              'assets/render-frame-inspector.svg'
+              'assets/render-frame-inspector.svg',
+              'samples/MultiObstructionObservatoryProof', 'ObstructionVisibility.cs'
           ]
           missing = [item for item in required if item not in page]
           if missing:
