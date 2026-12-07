@@ -3,5 +3,6 @@
   <Project Path="tests/TheSingularityWorkshop.Renderer.Tests/TheSingularityWorkshop.Renderer.Tests.csproj" />
   <Project Path="samples/BlacksmithSemanticPerceptionProof/BlacksmithSemanticPerceptionProof.csproj" />
   <Project Path="samples/NaturalPhenomenaEventHorizonProof/NaturalPhenomenaEventHorizonProof.csproj" />
+  <Project Path="samples/MultiObstructionObservatoryProof/MultiObstructionObservatoryProof.csproj" />
   <Project Path="samples/EventHorizonFrameHandoffProof/EventHorizonFrameHandoffProof.csproj" />
 </Solution>
