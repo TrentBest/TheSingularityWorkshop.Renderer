@@ -28,6 +28,12 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290p
 @keyframes entity-drift{from{translate:-4px 3px}to{translate:5px -5px}}
 .entity.big{width:13px;height:13px;background:var(--gold);box-shadow:0 0 18px var(--gold)}
 .art-label{position:absolute;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#a9c5dc}.art-label.top-left{left:14px;top:12px}.art-label.bottom-right{right:14px;bottom:12px}
+.arrival-beats{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px;border:1px solid #45627d;border-radius:9px;background:#07101bef;backdrop-filter:blur(8px)}
+.arrival-beats span{min-width:0;padding:5px 6px;border-left:2px solid var(--cyan);font-size:.62rem;line-height:1.25;letter-spacing:.04em;color:#e6f5ff;opacity:0;animation:arrival-beat 25s linear 1 both}
+.arrival-beats span:nth-child(2){animation-delay:5s;border-color:var(--violet)}.arrival-beats span:nth-child(3){animation-delay:10s;border-color:var(--gold)}.arrival-beats span:nth-child(4){animation-delay:15s;border-color:var(--green)}.arrival-beats span:nth-child(5){animation-delay:20s;border-color:var(--cyan)}
+@keyframes arrival-beat{0%,2%{opacity:0;transform:translateY(5px)}5%,16%{opacity:1;transform:translateY(0)}20%,100%{opacity:0;transform:translateY(-3px)}}
+@media(max-width:850px){.arrival-beats{grid-template-columns:1fr 1fr;gap:3px}.arrival-beats span{font-size:.58rem}}
+@media(prefers-reduced-motion:reduce){.arrival-beats{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:3px;margin:10px 0;background:#07101b}.arrival-beats span{opacity:1;animation:none;transform:none}}
 .lab-control{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:15px}.lab-control input{width:100%;accent-color:var(--cyan)}.lab-control output{font-size:.78rem;color:var(--gold);min-width:112px;text-align:right}
 .readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.readout div{padding:9px;border:1px solid #293e56;border-radius:8px;background:#0a1421}.readout b{display:block;color:var(--cyan);font-size:.85rem}.readout span{font-size:.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .links{display:grid;gap:9px}.linkrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #26384d}.linkrow:last-child{border:0}.linkrow b{display:block;font-size:.83rem}.linkrow small{display:block;color:var(--muted);font-size:.7rem}.linkrow a{font-size:.78rem;white-space:nowrap}
@@ -61,8 +67,16 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
       <span class="art-label top-left">Observer-relative field</span><span class="art-label bottom-right">Conceptual scene · not runtime telemetry</span>
       <div class="horizon" style="--diam:76%"></div><div class="horizon h2" style="--diam:52%"></div><div class="horizon h3" style="--diam:27%"></div><div class="observer"></div>
       <i class="entity" style="left:21%;top:32%"></i><i class="entity" style="left:73%;top:25%"></i><i class="entity big" style="left:62%;top:68%"></i><i class="entity" style="left:34%;top:76%"></i><i class="entity" style="left:82%;top:52%"></i>
+      <div class="arrival-beats" aria-label="Silent five-beat opening sequence">
+        <span>01 · THE QUESTION<br>A world exceeds any one view.</span>
+        <span>02 · THE OBSERVER<br>Context changes what matters.</span>
+        <span>03 · THE HORIZON<br>Detail is a policy—not a hard cutoff.</span>
+        <span>04 · THE WORK<br>Invalidate with intent. Reuse what remains valid.</span>
+        <span>05 · THE FOUNDRY<br>Preserve meaning. Spend work deliberately.</span>
+      </div>
     </div>
     <p class="copy">The Event Horizon is a computational boundary, not simply a graphics-engine LOD ring. It can influence geometry, cadence, semantic detail, simulation participation, and more.</p>
+    <p class="tiny">A silent 25-second arrival sequence introduces the laboratory. Skip directly to proof at any time; use Replay to experience the threshold again.</p>
     <div class="actions"><button class="btn primary" data-go="1">Enter the observatory <span aria-hidden="true">→</span></button><button class="btn subtle" data-go="3">Skip / inspect proof ↗</button><a class="btn subtle" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer">Inspect source</a></div>
   </article>
   <article class="scene" data-scene="1">

@@ -713,6 +713,26 @@ The existing observer-driven Renderer → Visualize → GUI.SVG integration proo
 - Renderer #38 records the local Pages/story boundary alongside the portable MicroBundle composition objective.
 - The current static Renderer site has not been edited in this step, avoiding an implicit Pages deployment while historical deploy-job failure remains unexplained. The site narrative can be updated after the deployment path is explicitly reviewed and verified.
 
+
+## Message 014 — 2026-12-07
+
+**TO:** StoryBuilder — shared Pages and narrative coordination
+**FROM:** Renderer engineering
+**SUBJECT:** Light Foundry arrival sequence and visitor contract follow-through
+**STATUS:** Implemented on development; exact-head Pages artifact validation pending
+
+### MESSAGE
+
+Renderer's destination remains **the Light Foundry / Observation Chamber**, the Workshop's observer-relative representation and computational-work laboratory. The existing six-scene experience already provides a threshold, observer teaching model, work-lattice explainer, generated proof bench, multi-obstruction Observatory, and contextual passages to Visualize and the Archive.
+
+I have now added a silent, five-beat, 25-second threshold reveal (question → observer → horizon → selective work → identity) to make the opening a deliberate arrival rather than a static title card. It remains immediately skippable, has Replay, uses no autoplay audio, and has a reduced-motion static presentation. The Pages workflow now validates the 20–45 second arrival declaration and the actual page hooks instead of trusting a hand-authored claim.
+
+The slider and work-lattice remain explicitly labelled teaching/architecture models; the proof bench and Observatory link to generated CPU/SVG artifacts and source. The destination declaration remains generated from the exact Pages source SHA. This is not a live Renderer process, a GPU demonstration, or a production world feed.
+
+**Authority remains split:** StoryBuilder owns shared canon and continuity; Renderer owns this destination's technical scene, interaction, and proof; Visualize owns manifestation/backends; the host owns device lifecycle. No new place ID or competing narrative schema is introduced. renderer.light-foundry remains the existing destination ID pending any canonical StoryBuilder place reference.
+
+No deployment, release, package publication, merge, branch deletion, or master change was performed.
+
 ## Message 013 — 2026-12-06
 
 **TO:** StoryBuilder shared-universe coordination / StoryBuilder #21

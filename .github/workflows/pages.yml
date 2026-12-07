@@ -89,6 +89,13 @@ jobs:
                   {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"},
                   {"kind": "visibility-proof", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/tree/development/samples/MultiObstructionObservatoryProof", "claim": "Multi-obstruction rectangle union and per-channel visibility policy"}
               ],
+              "arrival": {
+                "durationSeconds": 25,
+                "beats": ["question", "observer", "horizon", "work", "identity"],
+                "audioEnabled": False,
+                "skipAvailable": True,
+                "replayAvailable": True
+              },
               "interactionMode": "domain-specific-observatory",
               "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider", "multi-obstruction Observatory passage"],
               "audio": {"enabled": False, "reason": "Silent experience; no audio asset or playback dependency"},
@@ -110,7 +117,7 @@ jobs:
           path = Path("site/destination.json")
           path.write_text(json.dumps(declaration, indent=2) + "\n", encoding="utf-8")
           parsed = json.loads(path.read_text(encoding="utf-8"))
-          required = {"destinationId", "repository", "sourceRevision", "purpose", "ownership", "beats", "proof", "interactionMode", "controls", "audio", "accessibility", "handoffs"}
+          required = {"destinationId", "repository", "sourceRevision", "purpose", "ownership", "beats", "proof", "arrival", "interactionMode", "controls", "audio", "accessibility", "handoffs"}
           if not required.issubset(parsed):
               raise SystemExit("Destination declaration is missing required fields")
           print(f"Validated {parsed['destinationId']} for source revision {revision}")
@@ -149,6 +156,13 @@ jobs:
               if not (site / "assets" / asset).is_file():
                   raise SystemExit(f"Required exhibit asset is missing: {asset}")
 
+          arrival = declaration.get("arrival", {})
+          if not 20 <= arrival.get("durationSeconds", 0) <= 45:
+              raise SystemExit("Arrival duration must satisfy the shared 20–45 second guidance")
+          if arrival.get("audioEnabled") is not False or not arrival.get("skipAvailable") or not arrival.get("replayAvailable"):
+              raise SystemExit("Arrival must be silent and provide Skip and Replay")
+          if 'aria-label="Silent five-beat opening sequence"' not in page or "arrival-beat" not in page:
+              raise SystemExit("Light Foundry cinematic sequence is missing")
           if len(declaration.get("beats", [])) < 6 or not declaration.get("handoffs"):
               raise SystemExit("Destination declaration lacks scene beats or Workshop passages")
           print(f"Light Foundry experience contract verified for {declaration['sourceRevision']}")
