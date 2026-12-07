@@ -4,7 +4,7 @@
 
 > Renderer decides what an observer needs to perceive. It does not decide how a host arranges its panels or which UI framework manifests the result.
 
-**Status:** Domain scaffold and responsibility contract. This page maps the intended handoff; it does not claim the full observer-to-frame pipeline is already integrated.
+**Status:** Responsibility contract plus a verified deterministic CPU vertical proof. Renderer policy, FSM-backed coordinator/bucket refresh, prepared-representation handoff, `RenderFrame`, and a Visualize → GUI.SVG adapter are exercised together. The proof uses fixture-owned source data; it is not yet a production Experience/world-source pipeline or a native/GPU runtime.
 
 ## 1. Responsibility map
 
@@ -22,9 +22,9 @@ flowchart LR
 |---|---|---|---|
 | Authoritative world/experience | Identity, state, semantics, domain truth | Experience | External input |
 | Observer context | Viewpoint, intent, perception needs, visibility inputs | Experience / observer provider | Contracts exist in part |
-| Representation policy | Event Horizon and observer-relative detail/work decisions | Renderer | Implemented foundations; integrated path is incomplete |
-| Frame snapshot | Ordered, renderer-neutral draw-command snapshot | Renderer | Public contracts exist |
-| Backend execution | Convert frame data into a particular presentation form | Visualize or another adapter | Outside Renderer |
+| Representation policy | Event Horizon and observer-relative detail/work decisions | Renderer | Deterministic CPU vertical proof; production source integration remains open |
+| Frame snapshot | Ordered, renderer-neutral draw-command snapshot | Renderer | Executable CPU proof emits selected ordered frames with source provenance |
+| Backend execution | Convert frame data into a particular presentation form | Visualize or another adapter | Visualize/GUI.SVG CPU adapter proof exists; native/GPU execution remains unproven |
 | Panel placement | Choose panel identity, size, docking, arrangement, and host lifecycle | GUI / application host | Outside Renderer |
 
 ## 2. Why the boundary matters
@@ -89,11 +89,11 @@ This is a contract gap, not a request to add speculative fields to the public AP
 
 ## 4. Evidence boundaries
 
-**Implemented foundations:** Event Horizon selection and buckets, observer geometry, representation state, semantic anchors, visibility/sensor contracts, and renderer-neutral frame/command models exist in the repository.
+**Verified CPU path:** `samples/EventHorizonFrameHandoffProof` composes observer selection, the FSM-backed coordinator, refresh-ticket acceptance/rejection, hysteresis, source/observer revision invalidation, gap-free representation handoff, unrelated cache reuse, and selected `RenderFrame` output. Visualize's [observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) consumes the pending and committed frames through its GUI.SVG adapter.
 
-**Not yet a single completed runtime:** the entire observer → policy → selected work → frame assembly → presentation path is not yet connected as one production pipeline.
+**Remaining integration gap:** the source fixture is synthetic. The next milestone is a consumer-owned world/Experience snapshot and real resource/catalog preparation, retaining authoritative identity and source revisions. A proof fixture is not a complete production runtime.
 
-**Not proven by SVG output:** GPU execution, depth testing, general clipping, production lighting, or a performance improvement on a real graphics device.
+**Not proven by SVG output:** native/GPU execution, depth testing, general clipping, production lighting, hardware cost, or a performance improvement on a real graphics device.
 
 Use the [living Renderer guide](LIVING_RENDERER.md), [SVG living documentation guide](SVG_LIVING_DOCUMENTATION.md), [GPU boundary](GPU_BOUNDARY.md), and [implementation roadmap](IMPLEMENTATION_ROADMAP.md) for executable evidence and next steps.
 
