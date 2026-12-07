@@ -65,7 +65,13 @@ This executable proof uses the real `EventHorizonBucket` and `EventHorizonBucket
 
 **Recipe:** [Bucket invalidation and reuse proof](gallery/bucket-invalidation-and-reuse.md). CI uploads the generated SVG as `renderer-bucket-invalidation-reuse-proof`.
 
-## 08 — Composition: where responsibilities live
+## 08 — The Observatory: multiple obstructions and sensor channels
+
+The [Multi-obstruction Observatory proof](../samples/MultiObstructionObservatoryProof/README.md) places one projected subject behind two overlapping opaque walls. The public Renderer API computes their geometric union rather than summing percentages, suppresses the subject for visible light, and preserves it for thermal because those walls do not block that channel.
+
+**Evidence boundary:** deterministic CPU rectangle-union and channel-policy proof, with JSON trace and SVG artifact. It is not pixel-mask visibility, mesh silhouette resolution, thermal rendering, GPU output, or a production world feed.
+
+## 09 — Composition: where responsibilities live
 
 ![Renderer composition illustration](assets/renderer-composition.svg)
 
