@@ -105,7 +105,22 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
     </div>
     <div class="actions"><a class="btn primary" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions">Inspect exact CI evidence</a><a class="btn subtle" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/THEORY_IMPLEMENTATION_MAP.md">Theory ↔ implementation map</a></div>
   </article>
+
   <article class="scene" data-scene="4">
+    <div class="eyebrow">05 / The Observatory · Multiple obstructions</div>
+    <h2>Two walls.<br><em>One hidden signal.</em></h2>
+    <p class="lead">Overlapping obstructions are not independent percentages. Renderer computes their geometric union, suppresses a fully covered subject for visible light, and preserves the same subject for a sensor channel the walls do not block.</p>
+    <div class="scene-art" style="display:grid;place-items:center;padding:18px">
+      <div style="max-width:560px;text-align:center">
+        <div style="font-size:3rem;color:var(--cyan)">◉</div>
+        <div class="statrow"><div class="stat"><b>2</b><span>Obstructions</span></div><div class="stat"><b>100%</b><span>Union coverage</span></div><div class="stat"><b>2</b><span>Sensor policies</span></div></div>
+        <p class="tiny">One source subject · overlapping wall projections · visible-light cull · thermal eligibility retained</p>
+      </div>
+    </div>
+    <div class="actions"><a class="btn primary" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/tree/development/samples/MultiObstructionObservatoryProof">Run the executable proof</a><a class="btn" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/ObstructionVisibility.cs">Inspect the resolver</a></div>
+    <p class="signal">Deterministic CPU rectangle-union policy proof. Not pixel masks, mesh silhouettes, thermal rendering, or GPU output.</p>
+  </article>
+  <article class="scene" data-scene="5">
     <div class="eyebrow">05 / Passage · Enter the wider Workshop</div>
     <h2>One instrument.<br><em>Many worlds made possible.</em></h2>
     <p class="lead">Renderer decides what should be represented. Visualize manifests it. StoryBuilder preserves the shared narrative and helps visitors move between the Workshop's instruments without confusing their ownership.</p>
@@ -141,7 +156,7 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;paddin
 </aside>
 </main>
 <nav class="navbar" aria-label="Experience navigation">
-  <div class="steps"><button class="step" data-go="0" aria-current="true">Threshold</button><button class="step" data-go="1">Observe</button><button class="step" data-go="2">Work lattice</button><button class="step" data-go="3">Proof bench</button><button class="step" data-go="4">Passage</button></div>
+  <div class="steps"><button class="step" data-go="0" aria-current="true">Threshold</button><button class="step" data-go="1">Observe</button><button class="step" data-go="2">Work lattice</button><button class="step" data-go="3">Proof bench</button><button class="step" data-go="4">Observatory</button><button class="step" data-go="5">Passage</button></div>
   <div class="navactions"><button class="btn subtle" id="replay">↺ Replay</button><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Continue →</button></div>
 </nav>
 <footer><span>THE SINGULARITY WORKSHOP · RENDERER · DEVELOPMENT</span><span><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions">Build evidence</a> · <a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/GPU_BOUNDARY.md">GPU boundary</a> · <a href="https://github.com/TrentBest/StoryBuilder/">The Archive</a></span></footer>
