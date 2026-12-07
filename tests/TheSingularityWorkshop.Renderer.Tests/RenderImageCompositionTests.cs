@@ -115,4 +115,34 @@ public sealed class RenderImageCompositionTests
         Assert.Equal(900, frame.SourceRevision);
         Assert.Equal(42UL, frame.ImageCompositions[0].SourceRevision);
     }
+    [Fact]
+    public void SceneSnapshotPreservesImageReferencesAndForwardsThemToFrame()
+    {
+        var images = new[] { CreateImage(layer: 0), CreateImage(image: 2, layer: 3) };
+        var snapshot = new RenderSceneSnapshot(
+            "canvas-world", 900, "world-right-handed-y-up", "meters",
+            Array.Empty<RenderSceneEntity>(),
+            Array.Empty<RenderSceneResource>(),
+            images);
+
+        var frame = snapshot.CreateFrame(View);
+
+        Assert.Equal(images, snapshot.ImageCompositions);
+        Assert.Equal(images, frame.ImageCompositions);
+        Assert.Equal(900, frame.SourceRevision);
+        Assert.Equal(42UL, frame.ImageCompositions[0].SourceRevision);
+    }
+
+    [Fact]
+    public void LegacySceneSnapshotConstructorProducesEmptyImageReferences()
+    {
+        var snapshot = new RenderSceneSnapshot(
+            "scene", 1, "world", "meters",
+            Array.Empty<RenderSceneEntity>(),
+            Array.Empty<RenderSceneResource>());
+
+        Assert.Empty(snapshot.ImageCompositions);
+        Assert.Empty(snapshot.CreateFrame(View).ImageCompositions);
+    }
+
 }
