@@ -75,9 +75,9 @@ These are baseline statements to preserve and verify against implementation and 
 
 ## Priority 3 — Turn representation selection into an end-to-end CPU proof
 
-- [ ] Build a minimal deterministic workload with entities, one or more observers, several representation choices, and configurable horizon policy.
-- [ ] Run the actual selection → FSM-backed representation state → scheduled evaluation → selected output path.
-- [x] Establish a cross-repository CPU proof from Renderer observer selection, FSM-backed coordinator, bucket refresh ticket, and `HorizonRepresentationHandoff` through `RenderFrame`, `RendererFrameAdapter`, `Visualizer`, and GUI.SVG. The [Visualize observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) renders both the retained old representation during preparation and the committed replacement. This is a deterministic synthetic fixture, not a real world-source integration, native presentation, or GPU proof; it does not satisfy the full Priority 3 exit criteria.
+- [x] Build a minimal deterministic workload with entities, one observer, several representation choices, and configurable horizon policy (`ObserverDrivenFrameProof` and `EventHorizonFrameHandoffProof`).
+- [x] Exercise selection → FSM-backed representation state → explicit bucket refresh-ticket evaluation/acceptance → selected output path. The sample does not claim an autonomous background scheduler.
+- [x] Establish a cross-repository CPU proof from Renderer observer selection, FSM-backed coordinator, bucket refresh ticket, and `HorizonRepresentationHandoff` through `RenderFrame`, `RendererFrameAdapter`, `Visualizer`, and GUI.SVG. The [Visualize observer handoff proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/blob/development/integrations/GuiSvg/ObserverFrameProof/README.md) renders both the retained old representation during preparation and the committed replacement. This is a deterministic synthetic fixture, not a real world-source integration, native presentation, or GPU proof; it closes the minimal CPU composition slice but not the full Priority 3 exit criteria.
 - [ ] Demonstrate promotion and demotion while preserving entity identity and authoritative state.
 - [ ] Report work requested, work performed, work reused/avoided, allocation, and time per stage.
 - [ ] Include a baseline that performs comparable work without observer-relative reduction.
@@ -87,6 +87,8 @@ These are baseline statements to preserve and verify against implementation and 
 - [ ] Ensure semantic observation can be produced without requiring a visual mesh or GPU.
 
 **Exit criteria:** a reproducible test demonstrates correct observer-relative decisions and reports measured reduction against an equivalent baseline.
+
+**Remaining Priority 3 work:** replace the synthetic observer/source fixture with a consumer-owned Experience snapshot and real resource/catalog preparation; measure avoided work against an equivalent baseline; exercise multiple observers in one workload; and integrate visibility/semantic observations with the selected representation path.
 
 ## Priority 4 — Deterministic reconstruction and semantic identity
 
