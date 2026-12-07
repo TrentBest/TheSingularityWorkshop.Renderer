@@ -209,6 +209,17 @@ The later sequence is plan-view navigation, spatially coherent district detail, 
 
 
 
+## Multi-obstruction visibility — deterministic union proof
+
+- [x] Add a public multi-obstruction assessment that computes geometric union coverage rather than summing overlapping percentages.
+- [x] Preserve conservative culling: only nearer, opaque, known-filled rectangles contribute to suppression; invalid, translucent, and uncertain inputs keep the subject eligible.
+- [x] Prove visible-light suppression and thermal-channel retention with the same subject and obstruction set.
+- [x] Add a runnable JSON/SVG proof and focused overlap, gap, complete-coverage, depth, channel, and invalid-input tests.
+- [ ] Connect observer and obstruction feeds owned by a real consumer, with stable identities and source revisions.
+- [ ] Carry the resulting visibility decision through a consumer-owned RenderFrame and Visualize adapter.
+
+The current resolver is exact for the union of projected axis-aligned rectangles. It is not a pixel mask, mesh silhouette, depth-buffer integration, physical thermal model, or GPU culling implementation.
+
 ## Natural migration proving ground — impossible-scale monarch phenomenon
 
 The next complementary scene should be a natural environment occupied by a monarch butterfly migration at a deliberately impossible population: far beyond what nature could sustain. The purpose is not to claim ecological realism at that density. It is to create an experiential instrument for understanding a phenomenon that is lost or inaccessible at ordinary human scale: the observer enters a landscape and discovers a living migration that exceeds anything they have seen.
