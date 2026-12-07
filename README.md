@@ -62,7 +62,7 @@ The working model separates responsibilities:
 
 Renderer does not own the composition operating system, a complete world simulation, or a production graphics backend. It must remain independently usable; **FSM_COS may compose Renderer capabilities, but Renderer must not depend upward on FSM_COS**.
 
-The current library contains executable foundations for Event Horizon selection and buckets, an explicit distance-to-representation policy bridge, an FSM-to-bucket refresh coordinator, observer geometry, semantic anchors, obstruction/sensor visibility contracts, and FSM-backed computational representation state. Some architectural handoffs remain policy contracts or exploratory paths rather than a complete integrated rendering pipeline.
+The current library contains executable foundations for Event Horizon selection and buckets, an explicit distance-to-representation policy bridge, an FSM-to-bucket refresh coordinator, observer geometry, semantic anchors, obstruction/sensor visibility contracts, FSM-backed computational representation state, and a neutral `RenderFrame` contract for geometry draws plus optional retained-image references. Image references carry identity, source-bucket, content/source/observer revisions, pixel extent, and composition layer; they never carry pixel bytes or Visualize resource-lifecycle state. Some adapter and host handoffs remain integration work rather than a complete production rendering pipeline.
 
 ## 🟢 04 See it in a minute
 
