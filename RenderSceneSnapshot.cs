@@ -144,6 +144,7 @@ public sealed class RenderSceneSnapshot
 {
     private readonly IReadOnlyList<RenderSceneEntity> _entities;
     private readonly IReadOnlyList<RenderSceneResource> _resources;
+    private readonly IReadOnlyList<RenderImageComposition> _imageCompositions;
 
     /// <summary>Creates an immutable scene projection from source-owned entities and resources.</summary>
     /// <param name="sourceId">Stable identifier for the authoritative source.</param>
@@ -159,6 +160,27 @@ public sealed class RenderSceneSnapshot
         string spatialUnit,
         IEnumerable<RenderSceneEntity> entities,
         IEnumerable<RenderSceneResource> resources)
+        : this(sourceId, sourceRevision, coordinateFrame, spatialUnit, entities, resources,
+            Array.Empty<RenderImageComposition>())
+    {
+    }
+
+    /// <summary>Creates an immutable scene projection with geometry resources and retained-image references.</summary>
+    /// <param name="sourceId">Stable identifier for the authoritative source.</param>
+    /// <param name="sourceRevision">Revision of the scene source represented by this snapshot.</param>
+    /// <param name="coordinateFrame">Coordinate frame used by the world transforms.</param>
+    /// <param name="spatialUnit">Spatial unit used by the world transforms.</param>
+    /// <param name="entities">Scene entities included in the snapshot.</param>
+    /// <param name="resources">Geometry, material, and instance-data catalog entries.</param>
+    /// <param name="imageCompositions">Retained-image references in back-to-front order; pixel payloads remain external.</param>
+    public RenderSceneSnapshot(
+        string sourceId,
+        long sourceRevision,
+        string coordinateFrame,
+        string spatialUnit,
+        IEnumerable<RenderSceneEntity> entities,
+        IEnumerable<RenderSceneResource> resources,
+        IEnumerable<RenderImageComposition> imageCompositions)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
@@ -166,6 +188,7 @@ public sealed class RenderSceneSnapshot
         ArgumentException.ThrowIfNullOrWhiteSpace(spatialUnit);
         ArgumentNullException.ThrowIfNull(entities);
         ArgumentNullException.ThrowIfNull(resources);
+        ArgumentNullException.ThrowIfNull(imageCompositions);
 
         var entityValues = entities.ToArray();
         var resourceValues = resources.ToArray();
@@ -198,6 +221,7 @@ public sealed class RenderSceneSnapshot
         SpatialUnit = spatialUnit;
         _entities = Array.AsReadOnly(entityValues);
         _resources = Array.AsReadOnly(resourceValues);
+        _imageCompositions = RenderImageCompositionValidation.Snapshot(imageCompositions, nameof(imageCompositions));
     }
 
     /// <summary>Gets the stable identifier for the authoritative source.</summary>
@@ -212,8 +236,10 @@ public sealed class RenderSceneSnapshot
     public IReadOnlyList<RenderSceneEntity> Entities => _entities;
     /// <summary>Gets the immutable resource catalog.</summary>
     public IReadOnlyList<RenderSceneResource> Resources => _resources;
+    /// <summary>Gets retained-image references in back-to-front order, separate from geometry resources.</summary>
+    public IReadOnlyList<RenderImageComposition> ImageCompositions => _imageCompositions;
 
-    /// <summary>Creates an immutable command frame carrying this snapshot's source provenance.</summary>
+    /// <summary>Creates an immutable command frame carrying this snapshot's source provenance and image references.</summary>
     public RenderFrame CreateFrame(RenderView view)
     {
         var commands = new RenderDrawCommand[_entities.Count];
@@ -227,7 +253,7 @@ public sealed class RenderSceneSnapshot
                 entity.FirstInstance, entity.Entity);
         }
 
-        return new RenderFrame(view, commands, SourceId, SourceRevision);
+        return new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions);
     }
 
     private static void RequireResource(
