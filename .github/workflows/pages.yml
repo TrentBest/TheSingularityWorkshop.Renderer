@@ -80,15 +80,17 @@ jobs:
                   {"id": "observer-lab", "title": "Change observer context", "classification": "explanatory-teaching-model"},
                   {"id": "work-lattice", "title": "Understand selective invalidation", "classification": "architecture-explainer"},
                   {"id": "proof-bench", "title": "Inspect generated CPU/SVG evidence", "classification": "source-backed-artifacts"},
+                  {"id": "observatory", "title": "Resolve overlapping obstructions across sensor channels", "classification": "source-backed-cpu-proof"},
                   {"id": "passage", "title": "Continue to Visualize and the Workshop Archive", "classification": "navigation"}
               ],
               "proof": [
                   {"kind": "workflow", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/workflows/build.yml", "claim": "Build, tests, generated artifacts, and package artifact checks"},
                   {"kind": "source-map", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/THEORY_IMPLEMENTATION_MAP.md", "claim": "Public implementation, focused tests, and explicit limitations"},
-                  {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"}
+                  {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"},
+                  {"kind": "visibility-proof", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/tree/development/samples/MultiObstructionObservatoryProof", "claim": "Multi-obstruction rectangle union and per-channel visibility policy"}
               ],
               "interactionMode": "domain-specific-observatory",
-              "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider"],
+              "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider", "multi-obstruction Observatory passage"],
               "audio": {"enabled": False, "reason": "Silent experience; no audio asset or playback dependency"},
               "accessibility": {
                   "skip": "Direct scene navigation and immediate access to proof",
@@ -134,7 +136,7 @@ jobs:
           required = [
               'data-scene="0"', 'data-scene="1"', 'data-scene="2"',
               'data-scene="3"', 'data-scene="4"', 'id="replay"',
-              'data-go="3"', 'prefers-reduced-motion', 'aria-label=',
+              'data-go="3"', 'data-go="4"', 'data-go="5"', 'prefers-reduced-motion', 'aria-label=',
               'Not live Renderer execution', 'assets/living-event-horizons.svg',
               'assets/render-frame-inspector.svg'
           ]
@@ -146,7 +148,7 @@ jobs:
               if not (site / "assets" / asset).is_file():
                   raise SystemExit(f"Required exhibit asset is missing: {asset}")
 
-          if len(declaration.get("beats", [])) < 5 or not declaration.get("handoffs"):
+          if len(declaration.get("beats", [])) < 6 or not declaration.get("handoffs"):
               raise SystemExit("Destination declaration lacks scene beats or Workshop passages")
           print(f"Light Foundry experience contract verified for {declaration['sourceRevision']}")
           PY
