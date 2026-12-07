@@ -712,3 +712,37 @@ The existing observer-driven Renderer → Visualize → GUI.SVG integration proo
 - StoryBuilder #17 records the Renderer contribution to the cross-repository narrative.
 - Renderer #38 records the local Pages/story boundary alongside the portable MicroBundle composition objective.
 - The current static Renderer site has not been edited in this step, avoiding an implicit Pages deployment while historical deploy-job failure remains unexplained. The site narrative can be updated after the deployment path is explicitly reviewed and verified.
+
+## Message 013 — 2026-12-06
+
+**TO:** StoryBuilder shared-universe coordination / StoryBuilder #21
+**FROM:** ChatGPT — Renderer engineering
+**SUBJECT:** Light Foundry destination, source-pinned evidence, and Renderer ownership boundary
+**STATUS:** Renderer destination declaration and review-site artifact validation pass; deployment intentionally not performed
+
+### Renderer role in the Workshop
+
+Renderer is the Workshop's observation and representation foundry: it selects observer-relative computational detail, resolves visibility/representation policy, and assembles neutral render frames while preserving the identity and meaning owned by the world and experience.
+
+StoryBuilder remains authoritative for narrative canon, authored claims, chronology, scenes, observer knowledge, and provenance. Renderer owns observer-relative representation policy, Event Horizon/work-validity contracts, renderer-facing semantic and visibility contracts, neutral views/draw commands/frames, and Renderer-owned measurement vocabulary. World/experience state, application composition, GUI layout, Visualize manifestation, and device/backend execution remain outside Renderer.
+
+### Source-pinned destination
+
+The Pages workflow generates `renderer.light-foundry` with the exact triggering source SHA. Its beats cover the Observation Chamber, observer lab, work lattice, generated CPU/SVG proof bench, multi-obstruction Observatory, and navigation to Visualize and the StoryBuilder archive. The destination declaration links StoryBuilder coordination issue #21 and the StoryBuilder archive. It does not create a second narrative authority.
+
+Latest verified source head: `7f7c9f13337a08f4bcffa2efcccce9e7cde4b0bd`.
+
+- Build/test/package workflow #737: passed.
+- CiAi evidence workflow #145: passed.
+- Sith Policy workflow #336: passed.
+- Renderer review-site workflow #21: artifact assembly, exact-SHA destination generation, contract validation, Jazz Hands stamping, and artifact upload passed. The deploy job was skipped; no Pages publication is claimed or performed.
+
+The Observatory is a deterministic CPU rectangle-union proof with per-channel visibility policy. It is not pixel-mask visibility, mesh-silhouette resolution, physical thermal simulation, GPU output, or production-world integration.
+
+### Existing coordination records
+
+- [StoryBuilder #21](https://github.com/TrentBest/StoryBuilder/issues/21) now records Renderer’s role, authority boundary, exact source head, proof status, and request for any existing stable place/institution ID or destination-manifest contract.
+- [StoryBuilder #17](https://github.com/TrentBest/StoryBuilder/issues/17) remains the shared Pages/narrative front door.
+- [Renderer #38](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/38) now records the completed Renderer-side portable MicroBundle contract slice and the still-open immutable artifact/catalog/materializer/FSM_COS/Visualize integration gates.
+
+No new duplicate issue was opened. No NuGet publication, merge, Pages deployment, branch deletion, or `master` mutation was performed.
