@@ -25,7 +25,7 @@ The active channel is one defined flag, not a combined mask. The obstruction's b
 4. If the rectangles overlap only partially, keep the subject eligible and composite the obstruction after its behind-subject contribution, or use an equivalent depth/mask solution in the selected backend.
 5. If the sensor channel is not blocked, the subject remains eligible even when visible-light presentation is fully occluded.
 
-The pairwise API does not sum coverage from multiple obstructions. Adding coverage percentages is incorrect when rectangles overlap one another. A later resolver must combine obstruction masks or otherwise account for their union before it declares an entity fully hidden.
+The pairwise API remains available for one obstruction. `AssessAgainstMany` now computes the geometric union of multiple clipped, opaque, known-filled rectangles using an X-sweep and merged vertical intervals. It never adds per-obstruction percentages: overlapping area is counted once. Only nearer, channel-blocking rectangles contribute; translucent or uncertain bounds keep the subject eligible. Full suppression is permitted only when the known-filled union covers every part of the subject rectangle.
 
 ## Sensor policy
 
@@ -46,8 +46,8 @@ Visibility does not automatically delete an entity, disable simulation, or remov
 
 ## Current limits and proof
 
-The C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. Focused tests cover proven full suppression, uncertain bounding-box coverage, partial compositing, sensor-channel bypass, far-side obstruction, malformed channel masks, and conservative invalid-input handling.
+The C# contract provides projected-rectangle overlap, containment, pairwise coverage, depth ordering, opacity handling, per-channel blocking, and an explicit full-coverage guarantee required before a subject may be culled. `AssessAgainstMany` adds deterministic rectangle-union coverage across multiple obstructions. Focused tests cover overlapping walls whose naive summed coverage exceeds 100%, disjoint coverage with a gap, complete union coverage, thermal-channel bypass, behind-subject and translucent obstructions, malformed channel masks, and conservative invalid-input handling. The runnable [Multi-obstruction Observatory proof](../samples/MultiObstructionObservatoryProof/README.md) writes a JSON trace and SVG from the public API.
 
 `VisibilityBucketInvalidationTests` now composes the existing `EventHorizonBucket` source revisions with `EventHorizonBucketDependencyGraph`: observer-projection and obstruction-set revisions independently invalidate a visibility result and its transitive geometry output, stale in-flight visibility work is rejected, and unrelated simulation work remains reusable. This proves the cache-invalidation policy seam only; it does not wire visibility into a production render path.
 
-Camera projection, pixel masks, multi-obstruction union, depth-buffer integration, thermal rendering, interaction reachability, and a real consumer-owned observer/obstruction feed remain unimplemented. The next vertical slice is a deterministic multi-obstruction resolver and a visible-light-versus-thermal consumer proof.
+Camera projection, pixel masks, depth-buffer integration, thermal rendering, interaction reachability, and a real consumer-owned observer/obstruction feed remain unimplemented. The rectangle-union resolver is a deterministic broad-phase policy proof, not a pixel-perfect or production render-path implementation. The next vertical slice is a consumer-owned observer/obstruction feed with stable identities and source revisions, followed by a Visualize manifestation.
