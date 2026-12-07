@@ -29,9 +29,9 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290p
 .entity.big{width:13px;height:13px;background:var(--gold);box-shadow:0 0 18px var(--gold)}
 .art-label{position:absolute;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#a9c5dc}.art-label.top-left{left:14px;top:12px}.art-label.bottom-right{right:14px;bottom:12px}
 .arrival-beats{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px;border:1px solid #45627d;border-radius:9px;background:#07101bef;backdrop-filter:blur(8px)}
-.arrival-beats span{min-width:0;padding:5px 6px;border-left:2px solid var(--cyan);font-size:.62rem;line-height:1.25;letter-spacing:.04em;color:#e6f5ff;opacity:0;animation:arrival-beat 25s linear 1 both}
+.arrival-beats span{min-width:0;padding:5px 6px;border-left:2px solid var(--cyan);font-size:.62rem;line-height:1.25;letter-spacing:.04em;color:#e6f5ff;opacity:0;animation:arrival-beat 5s linear 1 both}
 .arrival-beats span:nth-child(2){animation-delay:5s;border-color:var(--violet)}.arrival-beats span:nth-child(3){animation-delay:10s;border-color:var(--gold)}.arrival-beats span:nth-child(4){animation-delay:15s;border-color:var(--green)}.arrival-beats span:nth-child(5){animation-delay:20s;border-color:var(--cyan)}
-@keyframes arrival-beat{0%,2%{opacity:0;transform:translateY(5px)}5%,16%{opacity:1;transform:translateY(0)}20%,100%{opacity:0;transform:translateY(-3px)}}
+@keyframes arrival-beat{0%,10%{opacity:0;transform:translateY(5px)}20%,90%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
 @media(max-width:850px){.arrival-beats{grid-template-columns:1fr 1fr;gap:3px}.arrival-beats span{font-size:.58rem}}
 @media(prefers-reduced-motion:reduce){.arrival-beats{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:3px;margin:10px 0;background:#07101b}.arrival-beats span{opacity:1;animation:none;transform:none}}
 .lab-control{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:15px}.lab-control input{width:100%;accent-color:var(--cyan)}.lab-control output{font-size:.78rem;color:var(--gold);min-width:112px;text-align:right}
