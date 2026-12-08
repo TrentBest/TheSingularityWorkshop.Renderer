@@ -2,6 +2,10 @@
 
 > Renderer is not a graphics engine demo. It is the observer's computational lens: the world remains authoritative while the work needed to reveal it changes with the observer.
 
+## StoryBuilder coordination
+
+Cross-repository narrative handoff: [StoryBuilder issue #35 — Compose Renderer’s Observer’s Edge as a Pages experience](https://github.com/TrentBest/StoryBuilder/issues/35). StoryBuilder owns the visitor journey and Pages artifact; Renderer remains the source of implementation evidence and ownership boundaries. The issue is a coordination handoff, not a deployment authorization.
+
 ## Experience premise
 
 **Working title:** The Observer's Edge  
