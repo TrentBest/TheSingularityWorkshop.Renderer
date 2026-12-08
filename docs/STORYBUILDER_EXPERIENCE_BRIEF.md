@@ -47,7 +47,7 @@ The visitor is not shown a generic dashboard. They are invited to change the obs
 
 ### Existing executable presentation evidence
 
-StoryBuilder can use the [Observer-driven Renderer → Visualize → GUI.SVG proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/integrations/GuiSvg/ObserverFrameProof) as the source-backed presentation slice rather than inventing telemetry. It produces observer-position SVGs, pending and committed handoff SVGs, and a JSON report from the deterministic CPU/SVG path. Its README defines the boundary: no GPU submission, native presentation, browser-host adoption, pixel-quality guarantee, performance result, or production fade. The [Renderer-to-Visualize workflow](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/renderer-observer-frame-proof.yml) is the repeatable cross-repository check.
+StoryBuilder can use the [Observer-driven Renderer → Visualize → GUI.SVG proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/integrations/GuiSvg/ObserverFrameProof) as the source-backed presentation slice rather than inventing telemetry. It produces observer-position SVGs, pending and committed handoff SVGs, and a JSON report from the deterministic CPU/SVG path. Its README defines the boundary: no GPU submission, native presentation, browser-host adoption, pixel-quality guarantee, performance result, or production fade. The Visualize repository documents the repeatable cross-repository check alongside the proof's run instructions.
 
 ## Visual direction
 
