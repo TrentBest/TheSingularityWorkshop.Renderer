@@ -1,0 +1,91 @@
+# StoryBuilder experience brief — The Observer's Edge
+
+> Renderer is not a graphics engine demo. It is the observer's computational lens: the world remains authoritative while the work needed to reveal it changes with the observer.
+
+## Experience premise
+
+**Working title:** The Observer's Edge  
+**Format:** A short, explorable observatory / holodeck experience that teaches the Event Horizon abstraction through visible cause and effect.
+
+The visitor enters a dark orbital observation chamber. Beyond the glass is a living, layered world: a nearby research craft, a settlement, a distant city, and a broad planetary environment. A calm instrument voice frames the question:
+
+> What must this observer know right now—and what work can safely wait?
+
+The visitor is not shown a generic dashboard. They are invited to change the observer's relationship to the world and watch the representation respond.
+
+## Visitor journey
+
+1. **Arrival — establish the world.** A cinematic reveal moves from the chamber to the world beyond. Keep the scene readable and alive; use restrained lighting, motion, and spatial audio rather than a wall of explanatory text.
+2. **First observation — distant context.** The visitor sees the broad world as a coherent low-detail representation. Important silhouettes, motion, and semantic context remain present; distance must not be presented as a visibility cutoff.
+3. **Approach — spend detail where it matters.** The visitor approaches or selects a craft / settlement. The representation promotes through a prepared handoff. The previous representation remains visible until the replacement is ready and covers the current observer view.
+4. **Change the observer — invalidate only what changed.** The visitor turns, moves, or changes viewpoint. Show the relevant representation refreshing while unrelated world activity remains stable. Avoid implying that every object or horizon recomputes on every display frame.
+5. **Inspect the instrument — reveal the mechanism.** A diegetic projection explains Event Horizon selection, per-domain buckets, refresh tickets, source/observer revisions, and safe cache reuse. Use a small number of linked visual traces, not a generic metrics grid.
+6. **Exit — leave with the principle.** Close on the world continuing to live beyond the visitor's immediate view. The message is continuity with bounded work, not simply fewer polygons.
+
+## Interaction language
+
+- Support keyboard movement (WASD / arrows) and pointer interaction where the host experience supports them.
+- Make the important experiment possible with a simple click: select a distant object, then approach or change observer view.
+- Keep explanatory projections optional and diegetic. Do not block the primary scene with a conventional landing-page hero or README-like wall of text.
+- Provide a clear reduced-motion / skip-intro path if the host experience supports it.
+- Audio, voice, and effects are presentation assets. StoryBuilder / the host may source them through CreatorNetwork; Renderer does not own audio playback or the cinematic timeline.
+
+## What the experience should make observable
+
+| Visitor action | Intended lesson | Evidence boundary |
+|---|---|---|
+| Observe the broad world | Representation detail can vary while meaningful context remains | Renderer has distance/horizon policy contracts and deterministic CPU proofs; do not imply a production world feed |
+| Approach or inspect an entity | A minimum representation requirement can promote detail beyond the distance baseline | Policy and coordinator behavior are tested |
+| Watch a representation change | Prepared output must not replace the current view until ready and view-covering | HorizonRepresentationHandoff tests cover readiness, coverage, source identity, and source/observer revision matching |
+| Move the observer during preparation | Old coverage cannot be committed as if it covered the new view | Handoff tests require coverage confirmation for the current observer revision |
+| Change one source or visibility input | Relevant cached work is invalidated; unrelated work can remain reusable | Bucket dependency and visibility invalidation tests prove declared cache dependencies, not a production scene database |
+| Inspect a frame trace | Renderer emits a neutral ordered frame; a presentation adapter consumes it | CPU/SVG integration exists; native/GPU execution remains unproven |
+
+## Visual direction
+
+- **Environment:** cinematic orbital observatory / holodeck, large spatial composition, strong depth cues, restrained high-contrast instrument projections.
+- **World:** several distinct spatial scales in one coherent environment—near craft, mid-range structures, far settlement, planetary context.
+- **Transitions:** continuity-preserving crossfade / overlap is a presentation choice. The essential behavior is that the current representation remains available until the replacement is ready and valid; Renderer does not implement fades.
+- **Instrumentation:** use observer position, selected horizon/representation, source and observer revisions, refresh/reuse state, and command-level frame evidence only where those values are genuinely supplied by the demo.
+- **Motion:** distant activity should remain perceptible without forcing every detail to update at the same cadence.
+- **Typography:** concise, diegetic labels. Keep the full technical explanation in an optional instrument panel or companion documentation.
+
+## Ownership and integration contract
+
+| Concern | Owner |
+|---|---|
+| Authoritative world entities, identity, and simulation state | Experience / world owner |
+| Observer position, intent, and source revisions | Experience / observer provider |
+| Event Horizon policy, representation selection, cache/refresh contracts, neutral frame | Renderer |
+| Mapping Renderer frames to visual output, resource residency, GPU execution, and effects | Visualize / presentation backend |
+| Panel arrangement and host interaction shell | GUI / application host |
+| Narrative pacing, scene composition, cinematics, and Pages orchestration | StoryBuilder |
+| Voice, music, and sound-effect assets | CreatorNetwork / host audio layer |
+
+Renderer must remain free of Visualize, GUI, browser, WPF, Unity, and FSM_COS dependencies. Do not move panel layout, resource lifecycle, pixel payloads, GPU handles, audio, or cinematic sequencing into Renderer to make the demo easier.
+
+## Truthfulness guardrails
+
+The current repository establishes tested policy primitives and deterministic CPU integration proofs. The StoryBuilder experience may visualize those proofs, but it must not present them as a live production city, autonomous background scheduler, native renderer, GPU execution, hardware performance benchmark, or proof of population-scale behavior.
+
+Use explicit labels such as **CPU policy proof**, **synthetic observer fixture**, and **presentation concept** where appropriate. A rendered illustration is not telemetry. A zero-command frame is not proof that upstream observation completed successfully.
+
+## Acceptance checklist
+
+- [ ] Opens with a memorable spatial reveal, not a generic documentation page.
+- [ ] The visitor can change observer distance or viewpoint and see a meaningful representation transition.
+- [ ] The old representation remains visible while replacement work is pending.
+- [ ] The replacement commits only when ready and valid for the current source and observer revisions.
+- [ ] The scene preserves distant semantic/living context instead of making distance synonymous with invisibility.
+- [ ] Instrumentation distinguishes refresh requested, refresh completed, cache reused, and unknown/unavailable data.
+- [ ] The experience labels CPU/SVG evidence honestly and does not claim GPU or production-world integration.
+- [ ] Renderer, Visualize, GUI, StoryBuilder, and CreatorNetwork ownership boundaries remain intact.
+- [ ] The Pages experience is keyboard-usable and offers a skip/reduced-motion path where supported.
+
+## Source-backed references
+
+- [Renderer implementation roadmap](IMPLEMENTATION_ROADMAP.md)
+- [Theory-to-implementation map](THEORY_IMPLEMENTATION_MAP.md)
+- [Renderer-to-presentation handoff](PRESENTATION_HANDOFF.md)
+- [Living Renderer guide](LIVING_RENDERER.md)
+- [Visual gallery](GALLERY.md)
