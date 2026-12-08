@@ -23,8 +23,9 @@ The visitor is not shown a generic dashboard. They are invited to change the obs
 2. **First observation — distant context.** The visitor sees the broad world as a coherent low-detail representation. Important silhouettes, motion, and semantic context remain present; distance must not be presented as a visibility cutoff.
 3. **Approach — spend detail where it matters.** The visitor approaches or selects a craft / settlement. The representation promotes through a prepared handoff. The previous representation remains visible until the replacement is ready and covers the current observer view.
 4. **Change the observer — invalidate only what changed.** The visitor turns, moves, or changes viewpoint. Show the relevant representation refreshing while unrelated world activity remains stable. Avoid implying that every object or horizon recomputes on every display frame.
-5. **Inspect the instrument — reveal the mechanism.** A diegetic projection explains Event Horizon selection, per-domain buckets, refresh tickets, source/observer revisions, and safe cache reuse. Use a small number of linked visual traces, not a generic metrics grid.
-6. **Exit — leave with the principle.** Close on the world continuing to live beyond the visitor's immediate view. The message is continuity with bounded work, not simply fewer polygons.
+5. **Compare observers — one world, different computational lenses.** A second observation station reveals the same source revision from a different viewpoint. The visitor sees stable entity identities but different selected representations and frame commands; each observer owns independent refresh/reuse state.
+6. **Inspect the instrument — reveal the mechanism.** A diegetic projection explains Event Horizon selection, per-domain buckets, refresh tickets, source/observer revisions, and safe cache reuse. Use a small number of linked visual traces, not a generic metrics grid.
+7. **Exit — leave with the principle.** Close on the world continuing to live beyond the visitor's immediate view. The message is continuity with bounded work, not simply fewer polygons.
 
 ## Interaction language
 
@@ -42,12 +43,15 @@ The visitor is not shown a generic dashboard. They are invited to change the obs
 | Approach or inspect an entity | A minimum representation requirement can promote detail beyond the distance baseline | Policy and coordinator behavior are tested |
 | Watch a representation change | Prepared output must not replace the current view until ready and view-covering | HorizonRepresentationHandoff tests cover readiness, coverage, source identity, and source/observer revision matching |
 | Move the observer during preparation | Old coverage cannot be committed as if it covered the new view | Handoff tests require coverage confirmation for the current observer revision |
+| Compare two observer stations | One immutable source snapshot can produce distinct observer-relative frames without changing source identity | MultiObserverSceneSnapshotIntegrationTests exercises two independent coordinators, stable entity IDs, source provenance, and per-observer refresh/reuse using a deterministic fixture; it is not a live world adapter or shared-computation benchmark |
 | Change one source or visibility input | Relevant cached work is invalidated; unrelated work can remain reusable | Bucket dependency and visibility invalidation tests prove declared cache dependencies, not a production scene database |
 | Inspect a frame trace | Renderer emits a neutral ordered frame; a presentation adapter consumes it | CPU/SVG integration exists; native/GPU execution remains unproven |
 
 ### Existing executable presentation evidence
 
 StoryBuilder can use the [Observer-driven Renderer → Visualize → GUI.SVG proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/integrations/GuiSvg/ObserverFrameProof) as the source-backed presentation slice rather than inventing telemetry. It produces observer-position SVGs, pending and committed handoff SVGs, and a JSON report from the deterministic CPU/SVG path. Its README defines the boundary: no GPU submission, native presentation, browser-host adoption, pixel-quality guarantee, performance result, or production fade. The Visualize repository documents the repeatable cross-repository check alongside the proof's run instructions.
+
+Renderer's [multi-observer scene snapshot regression](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/MultiObserverSceneSnapshotIntegrationTests.cs) supplies a separate source-backed contract check for the comparison beat. It is a deterministic synthetic source fixture, not a live experience feed.
 
 ## Visual direction
 
@@ -85,6 +89,7 @@ Use explicit labels such as **CPU policy proof**, **synthetic observer fixture**
 - [ ] The old representation remains visible while replacement work is pending.
 - [ ] The replacement commits only when ready and valid for the current source and observer revisions.
 - [ ] The scene preserves distant semantic/living context instead of making distance synonymous with invisibility.
+- [ ] A comparison beat shows one source revision feeding distinct observer-relative frames without implying shared caches.
 - [ ] Instrumentation distinguishes refresh requested, refresh completed, cache reused, and unknown/unavailable data.
 - [ ] The experience labels CPU/SVG evidence honestly and does not claim GPU or production-world integration.
 - [ ] Renderer, Visualize, GUI, StoryBuilder, and CreatorNetwork ownership boundaries remain intact.
@@ -93,6 +98,7 @@ Use explicit labels such as **CPU policy proof**, **synthetic observer fixture**
 ## Source-backed references
 
 - [Renderer implementation roadmap](IMPLEMENTATION_ROADMAP.md)
+- [Source-owned scene snapshots and multi-observer proof](SCENE_SNAPSHOT.md)
 - [Theory-to-implementation map](THEORY_IMPLEMENTATION_MAP.md)
 - [Renderer-to-presentation handoff](PRESENTATION_HANDOFF.md)
 - [Living Renderer guide](LIVING_RENDERER.md)
