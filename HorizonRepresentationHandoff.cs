@@ -3,7 +3,7 @@ namespace TheSingularityWorkshop.Renderer;
 /// <summary>
 /// Describes one prepared visual representation and the revisions for which it was built.
 /// </summary>
-/// <param name="Id">Stable identity for this representation instance.</param>
+/// <param name="Id">Unique, stable identity for this representation instance within one handoff lifetime.</param>
 /// <param name="HorizonName">The Event Horizon whose policy produced the representation.</param>
 /// <param name="SourceRevision">Authoritative source revision represented by this output.</param>
 /// <param name="ObserverRevision">Observer/view revision for which its coverage was evaluated.</param>
@@ -45,6 +45,7 @@ public sealed class HorizonRepresentationHandoff
     private readonly object _gate = new();
     private HorizonRepresentation _current;
     private HorizonRepresentation? _pending;
+    private readonly HashSet<string> _usedRepresentationIds = new(StringComparer.Ordinal);
     private long _generation;
 
     /// <summary>Creates a handoff coordinator with an already-visible representation.</summary>
@@ -56,6 +57,7 @@ public sealed class HorizonRepresentationHandoff
             throw new ArgumentException("The initial representation must be ready and cover the observer view.", nameof(initial));
 
         _current = initial;
+        _usedRepresentationIds.Add(initial.Id);
     }
 
     /// <summary>Gets an immutable snapshot of the active and pending representations.</summary>
@@ -70,7 +72,9 @@ public sealed class HorizonRepresentationHandoff
 
     /// <summary>
     /// Stages or replaces a candidate without disturbing the currently visible representation.
-    /// A later candidate supersedes earlier pending work, which makes reversals safe.
+    /// A later candidate supersedes earlier pending work, which makes reversals safe. Every
+    /// representation identity must be unique for this handoff's lifetime; this prevents a late
+    /// asynchronous completion from an abandoned candidate from matching a later attempt (the ABA problem).
     /// </summary>
     public void Stage(HorizonRepresentation candidate)
     {
@@ -82,6 +86,8 @@ public sealed class HorizonRepresentationHandoff
                 throw new ArgumentException("The pending representation must differ from the current representation.", nameof(candidate));
             if (!string.Equals(candidate.SourceId, _current.SourceId, StringComparison.Ordinal))
                 throw new ArgumentException("A handoff cannot change the authoritative source identity.", nameof(candidate));
+            if (!_usedRepresentationIds.Add(candidate.Id))
+                throw new ArgumentException("A representation identity may be staged only once for the lifetime of a handoff.", nameof(candidate));
 
             _pending = candidate;
             _generation++;
