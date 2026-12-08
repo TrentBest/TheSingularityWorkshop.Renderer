@@ -134,7 +134,7 @@ Current implementation, design intent, and exploratory demonstrations are not in
 
 ### CiAi evidence lane
 
-The [CiAi Renderer Evidence workflow](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/workflows/ciai-evidence.yml) is a separate, read-only observer. It checks out CiAi at an immutable source commit, observes the authoritative `build.yml` run for the exact Renderer commit, and retains JSON/Markdown evidence as a workflow artifact. The Renderer build/test workflow remains authoritative; CiAi evidence is advisory and cannot authorize merges, NuGet publication, releases, or deployment. The integration is staged on `development` and is not considered verified until its first exact-SHA artifact has been inspected.
+The [CiAi Renderer Evidence workflow](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/workflows/ciai-evidence.yml) is a separate, read-only observer. It checks out CiAi at an immutable source commit, observes the authoritative `build.yml` run for the exact Renderer commit, and retains JSON/Markdown evidence as a workflow artifact. The Renderer build/test workflow remains authoritative; CiAi evidence is advisory and cannot authorize merges, NuGet publication, releases, or deployment. The integration is verified on `development`: exact-head CiAi observation [#164](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/runs/47947976739) retained an artifact for `ea2b934c81d15fe70cb883a07ed91c4c64946be0`, with complete discovery and successful required build evidence. This remains read-only workflow observation, not release certification or publication authorization.
 
 ## Build and contribute
 
