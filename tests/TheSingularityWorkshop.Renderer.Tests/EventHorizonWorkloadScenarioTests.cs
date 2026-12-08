@@ -69,4 +69,56 @@ public sealed class EventHorizonWorkloadScenarioTests
         Assert.True(bucket.TryBeginRefresh(start, out var ticket));
         Assert.True(bucket.TryCompleteRefresh(ticket, start.AddMilliseconds(1)));
     }
+
+    [Fact]
+    public void DifferentObserversKeepIndependentRepresentationsAndCacheValidity()
+    {
+        var nearHorizon = new EventHorizon("Near", 100, 30);
+        var farHorizon = new EventHorizon("Far", 1_000, 1);
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(nearHorizon, RepresentationTarget.Near),
+            new RepresentationHorizonRule(farHorizon, RepresentationTarget.Distant)
+        ]);
+
+        var nearObserverBuckets = new[]
+        {
+            new EventHorizonBucket("Instances", nearHorizon, nearHorizon.UpdatesPerSecond),
+            new EventHorizonBucket("Instances", farHorizon, farHorizon.UpdatesPerSecond)
+        };
+        var farObserverBuckets = new[]
+        {
+            new EventHorizonBucket("Instances", nearHorizon, nearHorizon.UpdatesPerSecond),
+            new EventHorizonBucket("Instances", farHorizon, farHorizon.UpdatesPerSecond)
+        };
+
+        using var nearObserver = new ObserverRepresentationCoordinator(
+            policy, nearObserverBuckets, "observer-near");
+        using var farObserver = new ObserverRepresentationCoordinator(
+            policy, farObserverBuckets, "observer-far");
+
+        var nearEvaluation = nearObserver.Evaluate(25, 1, 1, Epoch);
+        var farEvaluation = farObserver.Evaluate(250, 1, 1, Epoch);
+
+        Assert.Equal(RepresentationTarget.Near, nearEvaluation.Decision.Representation);
+        Assert.Equal(RepresentationTarget.Distant, farEvaluation.Decision.Representation);
+        Assert.NotSame(nearEvaluation.Bucket, farEvaluation.Bucket);
+        Assert.True(nearEvaluation.RefreshRequired);
+        Assert.True(farEvaluation.RefreshRequired);
+
+        Assert.True(nearEvaluation.Bucket.TryCompleteRefresh(
+            nearEvaluation.RefreshTicket!.Value, Epoch.AddMilliseconds(1)));
+        Assert.True(farEvaluation.Bucket.TryCompleteRefresh(
+            farEvaluation.RefreshTicket!.Value, Epoch.AddMilliseconds(1)));
+
+        // A source update in one observer's cache domain must not invalidate the
+        // other observer's independently owned representation of the same source.
+        nearEvaluation.Bucket.SetSourceRevision(2);
+
+        Assert.False(nearEvaluation.Bucket.HasValidRepresentation);
+        Assert.True(farEvaluation.Bucket.HasValidRepresentation);
+        Assert.Equal(1, farEvaluation.Bucket.Metrics.AcceptedRefreshes);
+        Assert.Equal(1, nearEvaluation.Bucket.Metrics.AcceptedRefreshes);
+    }
+
 }
