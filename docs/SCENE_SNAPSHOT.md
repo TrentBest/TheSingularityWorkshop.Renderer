@@ -27,11 +27,25 @@ A frame without explicit provenance remains supported for existing callers. Cons
 
 The command snapshot is a CPU-side contract. It does not retain GPU handles, guarantee resource lifetime beyond the producer's catalog contract, submit work to a device, or prove that pixels were presented. A host/backend must still resolve resource identities and enforce its own upload, synchronization, and lifetime rules.
 
+## Multi-observer contract proof
+
+`MultiObserverSceneSnapshotIntegrationTests` exercises the source-snapshot boundary with one immutable, source-provenanced fixture consumed by two independent `ObserverRepresentationCoordinator` instances. The observers occupy different positions and produce distinct `RenderFrame` command selections from the same source ID/revision.
+
+The regression verifies:
+
+- stable entity identities and world transforms survive observer-relative representation changes;
+- each frame retains the exact source provenance of the snapshot it projects;
+- observer A and observer B own separate per-entity/per-horizon buckets;
+- each observer's first evaluation accepts its own refresh work;
+- a second in-cadence evaluation reuses observer A's cached results without changing observer B's reuse accounting.
+
+This closes the contract-level multi-observer gap; it is still a deterministic fixture, not a connection to a live consumer-owned world, shared-resource arbitration, or production scene feed. The test does not claim that computation is shared across observers or that the CPU command frames were submitted to a GPU.
+
 ## Current limits and next proof
 
-This is the first contract slice, not a complete world integration. The current coordinate-frame and unit values are descriptive strings; no transform conversion, unit normalization, spatial indexing, culling, streaming, or persistent catalog is implemented here.
+The current coordinate-frame and unit values are descriptive strings; no transform conversion, unit normalization, spatial indexing, culling, streaming, or persistent resource catalog is implemented here.
 
-The next integration proof should replace synthetic subject fixtures with a consumer-owned source snapshot, preserve entity identity through representation promotion/demotion, invalidate resources when source revisions change, and compare selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. GPU execution and presentation require independent evidence.
+The next integration proof should replace the deterministic source fixture with a consumer-owned source adapter, exercise source-revision changes across both observers, and compare selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
 
 ## Example
 
