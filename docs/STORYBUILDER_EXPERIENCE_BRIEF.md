@@ -45,6 +45,10 @@ The visitor is not shown a generic dashboard. They are invited to change the obs
 | Change one source or visibility input | Relevant cached work is invalidated; unrelated work can remain reusable | Bucket dependency and visibility invalidation tests prove declared cache dependencies, not a production scene database |
 | Inspect a frame trace | Renderer emits a neutral ordered frame; a presentation adapter consumes it | CPU/SVG integration exists; native/GPU execution remains unproven |
 
+### Existing executable presentation evidence
+
+StoryBuilder can use the [Observer-driven Renderer → Visualize → GUI.SVG proof](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/integrations/GuiSvg/ObserverFrameProof) as the source-backed presentation slice rather than inventing telemetry. It produces observer-position SVGs, pending and committed handoff SVGs, and a JSON report from the deterministic CPU/SVG path. Its README defines the boundary: no GPU submission, native presentation, browser-host adoption, pixel-quality guarantee, performance result, or production fade. The [Renderer-to-Visualize workflow](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/actions/workflows/renderer-observer-frame-proof.yml) is the repeatable cross-repository check.
+
 ## Visual direction
 
 - **Environment:** cinematic orbital observatory / holodeck, large spatial composition, strong depth cues, restrained high-contrast instrument projections.
