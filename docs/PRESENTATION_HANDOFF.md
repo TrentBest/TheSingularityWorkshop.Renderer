@@ -108,3 +108,7 @@ If the question is *how do I convert this frame into GUI nodes, SVG, native cont
 If the question is *which source rectangle should be projected to which destination, and how should that destination be arranged?*, ask the presentation adapter and GUI/application host.
 
 TheSingularityWorkshop
+
+## Representation identity lifetime
+
+`HorizonRepresentationHandoff` requires every representation instance ID to be unique for the lifetime of that handoff. A cancelled or superseded ID cannot be staged again. This prevents a late asynchronous completion from an abandoned preparation from matching a newer candidate that reuses the same ID (the ABA problem). The handoff remains responsible only for atomic selection; it does not schedule preparation or own resources.
