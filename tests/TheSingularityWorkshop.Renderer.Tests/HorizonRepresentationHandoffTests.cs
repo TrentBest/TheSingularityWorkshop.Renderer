@@ -129,6 +129,33 @@ public sealed class HorizonRepresentationHandoffTests
     }
 
     [Fact]
+    public void CancelledCandidateIdentityCannotBeReused()
+    {
+        var handoff = CreateHandoff();
+        handoff.Stage(Representation("near", "Near", ready: false, covers: false));
+
+        Assert.True(handoff.CancelPending("near"));
+        Assert.Throws<ArgumentException>(() =>
+            handoff.Stage(Representation("near", "Near", ready: true, covers: true)));
+        Assert.False(handoff.UpdatePending("near", isReady: true, coversObserverView: true, observerRevision: 12));
+        Assert.Equal("far", handoff.Snapshot.Current.Id);
+        Assert.Null(handoff.Snapshot.Pending);
+    }
+
+    [Fact]
+    public void SupersededCandidateIdentityCannotBeReused()
+    {
+        var handoff = CreateHandoff();
+        handoff.Stage(Representation("near", "Near", ready: false, covers: false));
+        handoff.Stage(Representation("far-refreshed", "Far", ready: true, covers: true));
+
+        Assert.Throws<ArgumentException>(() =>
+            handoff.Stage(Representation("near", "Near", ready: true, covers: true)));
+        Assert.True(handoff.TryCommit(7, 12));
+        Assert.Equal("far-refreshed", handoff.Snapshot.Current.Id);
+    }
+
+    [Fact]
     public void CandidateFromDifferentAuthoritativeSourceCannotBeStaged()
     {
         var handoff = CreateHandoff();
