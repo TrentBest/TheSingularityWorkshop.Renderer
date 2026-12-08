@@ -1,0 +1,251 @@
+using System.Numerics;
+using Xunit;
+
+namespace TheSingularityWorkshop.Renderer.Tests;
+
+[Collection(FsmApiSharedRegistryCollection.Name)]
+public sealed class MultiObserverSceneSnapshotIntegrationTests
+{
+    private static readonly DateTimeOffset Epoch =
+        new(2026, 12, 8, 0, 0, 0, TimeSpan.Zero);
+
+    private static readonly EventHorizon[] Horizons =
+    [
+        new("Interactive", 5, 60),
+        new("Near", 25, 30),
+        new("Distant", 100, 1)
+    ];
+
+    private static readonly ObserverRepresentationPolicy Policy = new(
+    [
+        new RepresentationHorizonRule(Horizons[0], RepresentationTarget.Interactive),
+        new RepresentationHorizonRule(Horizons[1], RepresentationTarget.Near),
+        new RepresentationHorizonRule(Horizons[2], RepresentationTarget.Distant)
+    ]);
+
+    [Fact]
+    public void OneSourceSnapshotProducesDistinctObserverFramesWithIndependentRefreshAndReuse()
+    {
+        var source = CreateSourceSnapshot();
+        var observerA = CreateObserver("observer-A", source.Entities);
+        var observerB = CreateObserver("observer-B", source.Entities);
+
+        var firstA = BuildObserverFrame(source, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch);
+        var firstB = BuildObserverFrame(source, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch);
+
+        AssertFrameProvenance(source, firstA.Frame);
+        AssertFrameProvenance(source, firstB.Frame);
+        Assert.Equal(source.Entities.Select(entity => entity.Entity),
+            firstA.Frame.Commands.Select(command => command.Entity));
+        Assert.Equal(source.Entities.Select(entity => entity.Entity),
+            firstB.Frame.Commands.Select(command => command.Entity));
+
+        Assert.Equal(
+            [RendererRepresentation.Interactive, RendererRepresentation.Near, RendererRepresentation.Distant],
+            firstA.Frame.Commands.Select(command => command.Representation));
+        Assert.Equal(
+            [RendererRepresentation.Distant, RendererRepresentation.Distant, RendererRepresentation.Near],
+            firstB.Frame.Commands.Select(command => command.Representation));
+
+        // Both views consume the same immutable source revision. Only observer-relative
+        // representation/resource choices differ; source entity identity and transforms do not.
+        for (var index = 0; index < source.Entities.Count; index++)
+        {
+            Assert.Equal(source.Entities[index].Entity, firstA.Frame.Commands[index].Entity);
+            Assert.Equal(source.Entities[index].Entity, firstB.Frame.Commands[index].Entity);
+            Assert.Equal(source.Entities[index].WorldTransform, firstA.Frame.Commands[index].WorldTransform);
+            Assert.Equal(source.Entities[index].WorldTransform, firstB.Frame.Commands[index].WorldTransform);
+        }
+
+        Assert.All(firstA.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.NotNull(evaluation.RefreshTicket);
+            Assert.Equal(1, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+        Assert.All(firstB.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.NotNull(evaluation.RefreshTicket);
+            Assert.Equal(1, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+
+        // A second evaluation inside every bucket's cadence window must reuse A's own
+        // cached outputs. It must not accidentally reuse B's observer-relative result.
+        var reusedA = BuildObserverFrame(
+            source, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(10));
+
+        AssertFrameProvenance(source, reusedA.Frame);
+        Assert.Equal(firstA.Frame.Commands.Select(command => command.Representation),
+            reusedA.Frame.Commands.Select(command => command.Representation));
+        Assert.All(reusedA.Evaluations, evaluation =>
+        {
+            Assert.False(evaluation.RefreshRequired);
+            Assert.True(evaluation.CanReuseCachedRepresentation);
+            Assert.Equal(1, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(1, evaluation.Bucket.Metrics.ReuseCount);
+        });
+
+        // Observer B owns different bucket instances and has not inherited A's reuse count.
+        Assert.All(firstB.Evaluations, evaluation =>
+        {
+            Assert.Equal(1, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+    }
+
+    private static RenderSceneSnapshot CreateSourceSnapshot()
+    {
+        var entities = new[]
+        {
+            CreateSourceEntity(101, "survey.drone", new Vector3(2, 0, 0)),
+            CreateSourceEntity(102, "cargo.lifter", new Vector3(18, 0, 0)),
+            CreateSourceEntity(103, "landing.beacon", new Vector3(80, 0, 0))
+        };
+
+        var resources = new List<RenderSceneResource>();
+        foreach (var entity in entities)
+        {
+            foreach (var representation in Enum.GetValues<RendererRepresentation>())
+            {
+                resources.Add(new RenderSceneResource(
+                    GeometryId(entity.Entity, representation),
+                    RenderSceneResourceKind.Geometry,
+                    sourceRevision: 7));
+            }
+
+            resources.Add(new RenderSceneResource(
+                MaterialId(entity.Entity),
+                RenderSceneResourceKind.Material,
+                sourceRevision: 7));
+        }
+
+        return new RenderSceneSnapshot(
+            "multi-observer-proof-world",
+            sourceRevision: 7,
+            "world-right-handed-y-up",
+            "meters",
+            entities,
+            resources);
+    }
+
+    private static RenderSceneEntity CreateSourceEntity(ulong id, string role, Vector3 position) =>
+        new(
+            new RenderEntityId(id),
+            role,
+            Matrix4x4.CreateTranslation(position),
+            GeometryId(new RenderEntityId(id), RendererRepresentation.Distant),
+            MaterialId(new RenderEntityId(id)),
+            IndexCount(RendererRepresentation.Distant),
+            firstIndex: 0,
+            baseVertex: 0,
+            RendererRepresentation.Distant);
+
+    private static ObserverRepresentationCoordinator CreateObserver(
+        string contextName,
+        IReadOnlyList<RenderSceneEntity> entities)
+    {
+        var buckets = Horizons.SelectMany(horizon => entities.Select(entity =>
+            new EventHorizonBucket(
+                BucketName(entity.Entity),
+                horizon,
+                horizon.UpdatesPerSecond)));
+
+        return new ObserverRepresentationCoordinator(Policy, buckets, contextName);
+    }
+
+    private static ObserverFrame BuildObserverFrame(
+        RenderSceneSnapshot source,
+        ObserverRepresentationCoordinator observer,
+        Vector3 observerPosition,
+        long observerRevision,
+        DateTimeOffset now)
+    {
+        var view = new RenderView(observerPosition, Matrix4x4.Identity, Matrix4x4.Identity);
+        var projectedEntities = new List<RenderSceneEntity>();
+        var evaluations = new List<ObserverRepresentationEvaluation>();
+
+        foreach (var sourceEntity in source.Entities)
+        {
+            var entityPosition = new Vector3(
+                sourceEntity.WorldTransform.M41,
+                sourceEntity.WorldTransform.M42,
+                sourceEntity.WorldTransform.M43);
+            var distance = Vector3.Distance(observerPosition, entityPosition);
+            var evaluation = observer.Evaluate(
+                distance,
+                source.SourceRevision,
+                observerRevision,
+                now,
+                bucketName: BucketName(sourceEntity.Entity));
+
+            if (evaluation.RefreshTicket is { } ticket)
+                Assert.True(evaluation.Bucket.TryCompleteRefresh(ticket, now.AddMilliseconds(1)));
+            else
+                Assert.True(evaluation.CanReuseCachedRepresentation);
+
+            var representation = Enum.Parse<RendererRepresentation>(
+                evaluation.ActiveRepresentation.ToString());
+
+            projectedEntities.Add(new RenderSceneEntity(
+                sourceEntity.Entity,
+                sourceEntity.SemanticRole,
+                sourceEntity.WorldTransform,
+                GeometryId(sourceEntity.Entity, representation),
+                sourceEntity.Material,
+                IndexCount(representation),
+                sourceEntity.FirstIndex,
+                sourceEntity.BaseVertex,
+                representation,
+                sourceEntity.Instances,
+                sourceEntity.InstanceCount,
+                sourceEntity.FirstInstance));
+            evaluations.Add(evaluation);
+        }
+
+        var observerSnapshot = new RenderSceneSnapshot(
+            source.SourceId,
+            source.SourceRevision,
+            source.CoordinateFrame,
+            source.SpatialUnit,
+            projectedEntities,
+            source.Resources,
+            source.ImageCompositions);
+
+        return new ObserverFrame(observerSnapshot.CreateFrame(view), evaluations);
+    }
+
+    private static void AssertFrameProvenance(RenderSceneSnapshot source, RenderFrame frame)
+    {
+        Assert.True(frame.HasSourceProvenance);
+        Assert.Equal(source.SourceId, frame.SourceId);
+        Assert.Equal(source.SourceRevision, frame.SourceRevision);
+    }
+
+    private static string BucketName(RenderEntityId entity) => $"entity-{entity.Value}";
+
+    private static RenderResourceId GeometryId(
+        RenderEntityId entity,
+        RendererRepresentation representation) =>
+        new(10_000 + (entity.Value * 10) + (ulong)representation);
+
+    private static RenderResourceId MaterialId(RenderEntityId entity) =>
+        new(20_000 + entity.Value);
+
+    private static int IndexCount(RendererRepresentation representation) =>
+        representation switch
+        {
+            RendererRepresentation.Interactive => 900,
+            RendererRepresentation.Near => 240,
+            RendererRepresentation.Distant => 36,
+            RendererRepresentation.Aggregate => 12,
+            RendererRepresentation.Semantic => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(representation))
+        };
+
+    private sealed record ObserverFrame(
+        RenderFrame Frame,
+        IReadOnlyList<ObserverRepresentationEvaluation> Evaluations);
+}
