@@ -48,6 +48,25 @@ The current coordinate-frame and unit values are descriptive strings; no transfo
 
 The next integration proof should replace the deterministic source fixture with a consumer-owned source adapter, exercise source-revision changes across both observers, and compare selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
 
+## Candidate consumer path: SingularityCity
+
+The current City/Visualize work is a useful integration target, but it is not yet a live authoritative scene feed:
+
+- SingularityCity's Civic Quarter model declares stable parcel/building IDs and the coordinate frame `singularity-city-civic-quarter-local-v1`, with `district-map-units`. Its current status and provenance are explicitly `connected-synthetic-proof` and `synthetic-authored-fixture`; its provenance revision is the string `v1`, not yet the numeric monotonic source revision required by this snapshot contract.
+- The Visualize `CityWorld` adapter consumes that model and a generated Renderer horizon manifest. Its current browser-side cadence controls geometry rebuilds; it does not execute the .NET Renderer coordinator/FSM policy or consume a `RenderSceneSnapshot`.
+- The current City model supplies 2D district geometry and stable domain IDs. Visualize currently creates presentation geometry/resources; the City fixture does not itself provide a production geometry/material resource catalog or a live simulation revision stream.
+
+A correct next adapter should therefore be built at the City/host integration boundary, not by making Renderer depend on SingularityCity or Visualize. It must:
+
+1. Obtain a complete, source-owned City snapshot with a stable source ID and a genuinely monotonic numeric revision. Do not invent a revision from browser frame count or silently coerce an arbitrary string label.
+2. Preserve City parcel/building/room identity as stable Renderer entity identity. Representation and resource IDs must remain separate from domain identity.
+3. Apply only an explicitly declared, validated transform from the City district frame into the chosen Renderer world frame. Do not infer scale, handedness, vertical datum, or units from matching dimensions.
+4. Resolve geometry/material/instance resources at that source revision and populate the typed Renderer resource catalog. Resource creation and GPU lifetime remain host/Visualize responsibilities.
+5. Exercise two observers against the same immutable source revision, then advance the authoritative source and prove both observers invalidate independently while retaining stable City identities.
+6. Keep the evidence labels honest: a synthetic authored district remains a synthetic source even after it is adapted into a Renderer snapshot.
+
+The exact upstream references are [SingularityCity Civic Quarter model](https://github.com/TrentBest/TheSingularityWorkshop.SingularityCity/blob/development/data/districts/civic-quarter.json), [City spatial-data contract](https://github.com/TrentBest/TheSingularityWorkshop.SingularityCity/blob/development/docs/MAPS_AS_CITY_DATA.md), and [Visualize CityWorld adapter](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/tree/development/integrations/CityWorld). These are integration inputs and ownership references, not evidence that the live adapter exists.
+
 ## Example
 
 ```csharp
