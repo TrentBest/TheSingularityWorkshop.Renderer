@@ -129,7 +129,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         Assert.All(refreshedA.Evaluations, evaluation =>
         {
             Assert.True(evaluation.RefreshRequired);
-            Assert.Equal(1, evaluation.Bucket.Metrics.Invalidations);
+            Assert.Equal(2, evaluation.Bucket.Metrics.Invalidations);
             Assert.Equal(BucketDirtyReason.SourceChanged,
                 evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.SourceChanged);
             Assert.Equal(2, evaluation.Bucket.Metrics.AcceptedRefreshes);
@@ -194,7 +194,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             resources.Add(new RenderSceneResource(
                 MaterialId(entity.Entity),
                 RenderSceneResourceKind.Material,
-                sourceRevision: 7));
+                sourceRevision: sourceRevision));
         }
 
         return new RenderSceneSnapshot(
