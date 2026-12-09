@@ -148,7 +148,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         // Once each observer has completed revision-8 work, each may reuse only its own
         // valid cache. Reuse by A cannot satisfy or increment B's buckets.
         var reusedA = BuildObserverFrame(
-            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(40));
+            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
         Assert.All(reusedA.Evaluations, evaluation =>
         {
             Assert.False(evaluation.RefreshRequired);
@@ -162,7 +162,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         });
 
         var reusedB = BuildObserverFrame(
-            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(40));
+            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
         Assert.All(reusedB.Evaluations, evaluation =>
         {
             Assert.False(evaluation.RefreshRequired);
