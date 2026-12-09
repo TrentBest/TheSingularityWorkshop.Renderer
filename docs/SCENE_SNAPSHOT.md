@@ -31,15 +31,16 @@ The command snapshot is a CPU-side contract. It does not retain GPU handles, gua
 
 `MultiObserverSceneSnapshotIntegrationTests` exercises the source-snapshot boundary with one immutable, source-provenanced fixture consumed by two independent `ObserverRepresentationCoordinator` instances. The observers occupy different positions and produce distinct `RenderFrame` command selections from the same source ID/revision.
 
-The regression verifies:
+The regressions verify:
 
 - stable entity identities and world transforms survive observer-relative representation changes;
 - each frame retains the exact source provenance of the snapshot it projects;
 - observer A and observer B own separate per-entity/per-horizon buckets;
-- each observer's first evaluation accepts its own refresh work;
-- a second in-cadence evaluation reuses observer A's cached results without changing observer B's reuse accounting.
+- each observer's initial evaluation accepts its own refresh work;
+- in-cadence evaluation reuses one observer's cached results without changing the other observer's reuse accounting;
+- when the source advances from revision 7 to revision 8, both observers independently invalidate and refresh their selected buckets, retain stable entity identities, and then independently reuse the revision-8 output.
 
-This closes the contract-level multi-observer gap; it is still a deterministic fixture, not a connection to a live consumer-owned world, shared-resource arbitration, or production scene feed. The test does not claim that computation is shared across observers or that the CPU command frames were submitted to a GPU.
+This closes the deterministic source-revision invalidation contract gap; it is still a fixture, not a connection to a live consumer-owned world, shared-resource arbitration, or production scene feed. The test does not claim that computation is shared across observers or that CPU command frames were submitted to a GPU.
 
 ## Current limits and next proof
 
