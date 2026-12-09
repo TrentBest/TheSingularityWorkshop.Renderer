@@ -96,7 +96,82 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         });
     }
 
-    private static RenderSceneSnapshot CreateSourceSnapshot()
+    [Fact]
+    public void SourceRevisionChangeInvalidatesBothObserversThenAllowsIndependentReuse()
+    {
+        var sourceV1 = CreateSourceSnapshot(sourceRevision: 7);
+        using var observerA = CreateObserver("observer-A-revision", sourceV1.Entities);
+        using var observerB = CreateObserver("observer-B-revision", sourceV1.Entities);
+
+        var initialA = BuildObserverFrame(
+            sourceV1, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch);
+        var initialB = BuildObserverFrame(
+            sourceV1, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch);
+
+        AssertFrameProvenance(sourceV1, initialA.Frame);
+        AssertFrameProvenance(sourceV1, initialB.Frame);
+
+        // The producer advances the authoritative source. Entity identities remain stable,
+        // but both observer caches must reject their previous revision as current output.
+        var sourceV2 = CreateSourceSnapshot(sourceRevision: 8);
+        var refreshedA = BuildObserverFrame(
+            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
+        var refreshedB = BuildObserverFrame(
+            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
+
+        AssertFrameProvenance(sourceV2, refreshedA.Frame);
+        AssertFrameProvenance(sourceV2, refreshedB.Frame);
+        Assert.Equal(sourceV1.Entities.Select(entity => entity.Entity),
+            refreshedA.Frame.Commands.Select(command => command.Entity));
+        Assert.Equal(sourceV1.Entities.Select(entity => entity.Entity),
+            refreshedB.Frame.Commands.Select(command => command.Entity));
+
+        Assert.All(refreshedA.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.Equal(1, evaluation.Bucket.Metrics.Invalidations);
+            Assert.Equal(BucketDirtyReason.SourceChanged,
+                evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.SourceChanged);
+            Assert.Equal(2, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+        Assert.All(refreshedB.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.Equal(1, evaluation.Bucket.Metrics.Invalidations);
+            Assert.Equal(BucketDirtyReason.SourceChanged,
+                evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.SourceChanged);
+            Assert.Equal(2, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+
+        // Once each observer has completed revision-8 work, each may reuse only its own
+        // valid cache. Reuse by A cannot satisfy or increment B's buckets.
+        var reusedA = BuildObserverFrame(
+            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(40));
+        Assert.All(reusedA.Evaluations, evaluation =>
+        {
+            Assert.False(evaluation.RefreshRequired);
+            Assert.True(evaluation.CanReuseCachedRepresentation);
+            Assert.Equal(1, evaluation.Bucket.Metrics.ReuseCount);
+        });
+        Assert.All(refreshedB.Evaluations, evaluation =>
+        {
+            Assert.Equal(2, evaluation.Bucket.Metrics.AcceptedRefreshes);
+            Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
+        });
+
+        var reusedB = BuildObserverFrame(
+            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(40));
+        Assert.All(reusedB.Evaluations, evaluation =>
+        {
+            Assert.False(evaluation.RefreshRequired);
+            Assert.True(evaluation.CanReuseCachedRepresentation);
+            Assert.Equal(1, evaluation.Bucket.Metrics.ReuseCount);
+        });
+    }
+
+    private static RenderSceneSnapshot CreateSourceSnapshot(long sourceRevision = 7)
     {
         var entities = new[]
         {
@@ -113,7 +188,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
                 resources.Add(new RenderSceneResource(
                     GeometryId(entity.Entity, representation),
                     RenderSceneResourceKind.Geometry,
-                    sourceRevision: 7));
+                    sourceRevision: sourceRevision));
             }
 
             resources.Add(new RenderSceneResource(
@@ -124,7 +199,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
 
         return new RenderSceneSnapshot(
             "multi-observer-proof-world",
-            sourceRevision: 7,
+            sourceRevision,
             "world-right-handed-y-up",
             "meters",
             entities,
