@@ -13,7 +13,7 @@ This is the map for learning, using, changing, and verifying Renderer. It follow
 - [Architecture and ownership](ARCHITECTURE.md) — responsibility boundaries and allowed dependency direction.
 - [Rendering model](RENDERING_MODEL.md) — stable identity and materialized representation.
 - [Presentation handoff](PRESENTATION_HANDOFF.md) — the platform-neutral frame boundary.
-- [Source-owned scene snapshots](SCENE_SNAPSHOT.md) — immutable world projections, resource catalogs, source revision provenance, and the multi-observer frame regression.
+- [Source-owned scene snapshots](SCENE_SNAPSHOT.md) — immutable world projections, resource catalogs, source revision provenance, the multi-observer regression, and the grounded SingularityCity adapter gate.
 - [Cinematic flight observer](CINEMATIC_FLIGHT_OBSERVER.md) — cockpit-attached observer inputs, descent horizons, continuity, and the boundary between Physics, Renderer, Visualize, and GUI.
 
 ## 02 — Why is it designed this way?
