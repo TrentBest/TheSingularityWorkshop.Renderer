@@ -163,9 +163,10 @@ public sealed class RenderSceneSnapshot
         string coordinateFrame,
         string spatialUnit,
         IEnumerable<RenderSceneEntity> entities,
-        IEnumerable<RenderSceneResource> resources)
+        IEnumerable<RenderSceneResource> resources,
+        string? sourceRevisionId = null)
         : this(sourceId, sourceRevision, coordinateFrame, spatialUnit, entities, resources,
-            Array.Empty<RenderImageComposition>())
+            Array.Empty<RenderImageComposition>(), sourceRevisionId)
     {
     }
 
@@ -184,12 +185,15 @@ public sealed class RenderSceneSnapshot
         string spatialUnit,
         IEnumerable<RenderSceneEntity> entities,
         IEnumerable<RenderSceneResource> resources,
-        IEnumerable<RenderImageComposition> imageCompositions)
+        IEnumerable<RenderImageComposition> imageCompositions,
+        string? sourceRevisionId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         ArgumentException.ThrowIfNullOrWhiteSpace(coordinateFrame);
         ArgumentException.ThrowIfNullOrWhiteSpace(spatialUnit);
+        if (sourceRevisionId is not null && string.IsNullOrWhiteSpace(sourceRevisionId))
+            throw new ArgumentException("A source revision identifier cannot be empty or whitespace.", nameof(sourceRevisionId));
         ArgumentNullException.ThrowIfNull(entities);
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(imageCompositions);
@@ -234,6 +238,7 @@ public sealed class RenderSceneSnapshot
 
         SourceId = sourceId;
         SourceRevision = sourceRevision;
+        SourceRevisionId = sourceRevisionId;
         CoordinateFrame = coordinateFrame;
         SpatialUnit = spatialUnit;
         _entities = Array.AsReadOnly(entityValues);
@@ -245,6 +250,8 @@ public sealed class RenderSceneSnapshot
     public string SourceId { get; }
     /// <summary>Gets the source revision represented by this snapshot.</summary>
     public long SourceRevision { get; }
+    /// <summary>Gets the optional opaque source-owned revision token alongside the monotonic revision number.</summary>
+    public string? SourceRevisionId { get; }
     /// <summary>Gets the coordinate frame used by entity transforms.</summary>
     public string CoordinateFrame { get; }
     /// <summary>Gets the spatial unit used by entity transforms.</summary>
@@ -270,7 +277,7 @@ public sealed class RenderSceneSnapshot
                 entity.FirstInstance, entity.Entity, entity.PartId);
         }
 
-        return new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions);
+        return new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions, SourceRevisionId);
     }
 
     private static void RequireResource(
