@@ -7,7 +7,7 @@ public sealed class RenderFrame
 {
     /// <summary>Creates a frame without source provenance or retained-image compositions.</summary>
     public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
-        : this(view, commands, null, 0, Array.Empty<RenderImageComposition>(), true)
+        : this(view, commands, null, 0, Array.Empty<RenderImageComposition>(), null, true)
     {
     }
 
@@ -16,7 +16,7 @@ public sealed class RenderFrame
         RenderView view,
         IEnumerable<RenderDrawCommand> commands,
         IEnumerable<RenderImageComposition> imageCompositions)
-        : this(view, commands, null, 0, imageCompositions, true)
+        : this(view, commands, null, 0, imageCompositions, null, true)
     {
     }
 
@@ -30,8 +30,9 @@ public sealed class RenderFrame
         RenderView view,
         IEnumerable<RenderDrawCommand> commands,
         string sourceId,
-        long sourceRevision)
-        : this(view, commands, sourceId, sourceRevision, Array.Empty<RenderImageComposition>(), true)
+        long sourceRevision,
+        string? sourceRevisionId = null)
+        : this(view, commands, sourceId, sourceRevision, Array.Empty<RenderImageComposition>(), sourceRevisionId, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
@@ -42,8 +43,9 @@ public sealed class RenderFrame
         IEnumerable<RenderDrawCommand> commands,
         string sourceId,
         long sourceRevision,
-        IEnumerable<RenderImageComposition> imageCompositions)
-        : this(view, commands, sourceId, sourceRevision, imageCompositions, true)
+        IEnumerable<RenderImageComposition> imageCompositions,
+        string? sourceRevisionId = null)
+        : this(view, commands, sourceId, sourceRevision, imageCompositions, sourceRevisionId, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
@@ -54,12 +56,17 @@ public sealed class RenderFrame
         string? sourceId,
         long sourceRevision,
         IEnumerable<RenderImageComposition> imageCompositions,
+        string? sourceRevisionId,
         bool _)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         if (sourceId is null && sourceRevision != 0)
             throw new ArgumentException("A source revision requires a source identifier.", nameof(sourceRevision));
+        if (sourceRevisionId is not null && string.IsNullOrWhiteSpace(sourceRevisionId))
+            throw new ArgumentException("A source revision identifier cannot be empty or whitespace.", nameof(sourceRevisionId));
+        if (sourceId is null && sourceRevisionId is not null)
+            throw new ArgumentException("A source revision identifier requires a source identifier.", nameof(sourceRevisionId));
         if (!view.IsValid)
             throw new ArgumentException("A valid, explicitly initialized render view is required.", nameof(view));
 
@@ -75,6 +82,7 @@ public sealed class RenderFrame
         ImageCompositions = RenderImageCompositionValidation.Snapshot(imageCompositions, nameof(imageCompositions));
         SourceId = sourceId;
         SourceRevision = sourceRevision;
+        SourceRevisionId = sourceRevisionId;
     }
 
     /// <summary>Gets the observer-relative view.</summary>
@@ -91,6 +99,10 @@ public sealed class RenderFrame
 
     /// <summary>Gets the exact source revision used to build this frame.</summary>
     public long SourceRevision { get; }
+
+    /// <summary>Gets the optional opaque source-owned revision token alongside the monotonic revision number.</summary>
+    /// <remarks>This preserves exact upstream revision identity when it is not naturally numeric.</remarks>
+    public string? SourceRevisionId { get; }
 
     /// <summary>Gets whether this frame carries explicit source provenance.</summary>
     public bool HasSourceProvenance => SourceId is not null;
