@@ -60,6 +60,7 @@ public sealed record RenderSceneEntity
     /// <param name="instances">Optional instance-data resource identifier.</param>
     /// <param name="instanceCount">Number of instances represented by the range.</param>
     /// <param name="firstInstance">First instance in the instance-data range.</param>
+    /// <param name="partId">Optional stable draw-part identity within the semantic entity.</param>
     public RenderSceneEntity(
         RenderEntityId entity,
         string semanticRole,
@@ -157,6 +158,7 @@ public sealed class RenderSceneSnapshot
     /// <param name="spatialUnit">Spatial unit used by the world transforms.</param>
     /// <param name="entities">Scene entities included in the snapshot.</param>
     /// <param name="resources">Resource catalog entries referenced by the entities.</param>
+    /// <param name="sourceRevisionId">Optional opaque source-native revision identity.</param>
     public RenderSceneSnapshot(
         string sourceId,
         long sourceRevision,
@@ -178,6 +180,7 @@ public sealed class RenderSceneSnapshot
     /// <param name="entities">Scene entities included in the snapshot.</param>
     /// <param name="resources">Geometry, material, and instance-data catalog entries.</param>
     /// <param name="imageCompositions">Retained-image references in back-to-front order; pixel payloads remain external.</param>
+    /// <param name="sourceRevisionId">Optional opaque source-native revision identity.</param>
     public RenderSceneSnapshot(
         string sourceId,
         long sourceRevision,
