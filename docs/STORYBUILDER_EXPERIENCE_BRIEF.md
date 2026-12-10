@@ -55,6 +55,12 @@ A stronger consumer-owned source beat is available in Experiences' [Capsule Clin
 
 Renderer's [multi-observer scene snapshot regression](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/MultiObserverSceneSnapshotIntegrationTests.cs) supplies a separate contract check for the comparison beat. It remains a deterministic synthetic source fixture, not the Capsule Clinic source adapter and not a live city feed.
 
+## Candidate volumetric-world scene
+
+Physics now offers a particularly strong future world substrate for this experience: a provenance-bearing sparse material voxel volume and a derived exposed block-face surface mesh. A memorable Pages sequence could begin with a distant terrain mass, move through regional geological forms, then approach an industrial site where material boundaries and individual facilities become inspectable. The scene should make the change in observer-relative work visible without pretending the geometry itself changed.
+
+This is a **candidate integration narrative**, not a claim that Renderer currently consumes Physics meshes. Physics owns voxel truth, geological provenance, and mesh extraction; Renderer owns observer-relative representation and frame semantics; Visualize owns resource realization and presentation. The new Renderer entity-part contract permits multiple material draw partitions to retain one semantic entity identity, but its current regression is a deterministic Renderer fixture—not a Physics-to-Renderer adapter or GPU proof. Keep any prototype labels explicit until that adapter and Visualize resource path are tested.
+
 ## Visual direction
 
 - **Environment:** cinematic orbital observatory / holodeck, large spatial composition, strong depth cues, restrained high-contrast instrument projections.
