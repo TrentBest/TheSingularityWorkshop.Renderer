@@ -60,6 +60,42 @@ public sealed class RenderSceneSnapshotTests
     }
 
     [Fact]
+    public void PreservesOpaqueSourceRevisionIdentityAlongsideMonotonicRevision()
+    {
+        var snapshot = new RenderSceneSnapshot(
+            "physics:geological-volume-01", 42, "physics-model-frame", "meters",
+            new[]
+            {
+                new RenderSceneEntity(
+                    new RenderEntityId(7001), "terrain.chunk", Matrix4x4.Identity,
+                    new RenderResourceId(1), new RenderResourceId(2), 6, 0, 0,
+                    RendererRepresentation.Near)
+            },
+            new[]
+            {
+                new RenderSceneResource(new RenderResourceId(1), RenderSceneResourceKind.Geometry, 42),
+                new RenderSceneResource(new RenderResourceId(2), RenderSceneResourceKind.Material, 42)
+            },
+            sourceRevisionId: "geology-revision:fold-7/event-12");
+
+        var frame = snapshot.CreateFrame(View);
+
+        Assert.Equal(42, frame.SourceRevision);
+        Assert.Equal("geology-revision:fold-7/event-12", snapshot.SourceRevisionId);
+        Assert.Equal(snapshot.SourceRevisionId, frame.SourceRevisionId);
+    }
+
+    [Fact]
+    public void RejectsWhitespaceOpaqueSourceRevisionIdentity()
+    {
+        Assert.Throws<ArgumentException>(() => new RenderSceneSnapshot(
+            "source", 1, "world", "meters",
+            Array.Empty<RenderSceneEntity>(),
+            Array.Empty<RenderSceneResource>(),
+            sourceRevisionId: "  "));
+    }
+
+    [Fact]
     public void PreservesEntityIdentityAcrossRepresentationAndResourceRevisionChanges()
     {
         var entityId = new RenderEntityId(7001);
