@@ -10,7 +10,7 @@ A consumer projects the state needed for rendering into `RenderSceneSnapshot`. T
 
 A snapshot carries:
 
-- **Source identity and revision** — `SourceId` plus a monotonically meaningful source revision chosen by the producer.
+- **Source identity and revision** — `SourceId` plus a monotonically meaningful numeric source revision chosen by the producer. An optional opaque `SourceRevisionId` preserves the upstream revision token when the source's native identity is not numeric.
 - **Spatial interpretation** — coordinate-frame and spatial-unit labels. These are explicit labels, not an implicit conversion or a claim that every source uses the same handedness or axis convention.
 - **Stable subject identity** — `RenderEntityId` is independent of geometry and material resource IDs. A subject can change representation without changing identity.
 - **Semantic role** — a producer-defined role such as `building.tower` or `road.segment`. Renderer does not own the vocabulary.
@@ -23,7 +23,7 @@ The snapshot validates unique entity/resource IDs, finite transforms, resource k
 
 `RenderSceneSnapshot.CreateFrame(RenderView)` creates the ordered `RenderDrawCommand` sequence and carries the snapshot's source ID/revision into `RenderFrame`.
 
-A frame without explicit provenance remains supported for existing callers. Consumers can distinguish it through `HasSourceProvenance`; a source revision is not inferred from frame time or a resource ID.
+A frame without explicit provenance remains supported for existing callers. Consumers can distinguish it through `HasSourceProvenance`; a source revision is not inferred from frame time or a resource ID. When supplied, the opaque `SourceRevisionId` travels beside the monotonic `SourceRevision` into `RenderFrame`, preserving source-native revision identities such as a geological revision GUID/string without coercing them into numbers.
 
 The command snapshot is a CPU-side contract. It does not retain GPU handles, guarantee resource lifetime beyond the producer's catalog contract, submit work to a device, or prove that pixels were presented. A host/backend must still resolve resource identities and enforce its own upload, synchronization, and lifetime rules.
 
@@ -37,7 +37,7 @@ This keeps three identities separate:
 - **Part ID:** one stable draw partition within that subject (for example, one material region).
 - **Resource IDs:** geometry/material/instance catalog entries that may be replaced as source revisions advance.
 
-The source adapter controls partitioning and index ranges. It must preserve triangle/material association and source topology; Renderer does not extract meshes, smooth block faces, or infer material semantics. The deterministic regression `PreservesOneSemanticEntityAcrossMultipleMaterialDrawParts` proves that two material draw parts retain one entity identity, distinct part identities, ordered index ranges, and source revision through `RenderFrame`. It is a Renderer contract fixture, not a Physics adapter or mesh-conversion proof.
+The source adapter controls partitioning and index ranges. It must preserve triangle/material association and source topology; Renderer does not extract meshes, smooth block faces, or infer material semantics. The snapshot's numeric source revision remains the host's monotonic ordering value; optional `SourceRevisionId` retains the exact opaque source revision token (for example, a Physics geological volume revision ID). The deterministic regression `PreservesOneSemanticEntityAcrossMultipleMaterialDrawParts` proves that two material draw parts retain one entity identity, distinct part identities, ordered index ranges, and source revision through `RenderFrame`. It is a Renderer contract fixture, not a Physics adapter or mesh-conversion proof.
 
 ## Multi-observer contract proof
 
