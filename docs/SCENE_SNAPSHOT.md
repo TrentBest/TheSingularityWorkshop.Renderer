@@ -44,9 +44,11 @@ This closes the deterministic source-revision invalidation contract gap; it is s
 
 ## Current limits and next proof
 
-The current coordinate-frame and unit values are descriptive strings; no transform conversion, unit normalization, spatial indexing, culling, streaming, or persistent resource catalog is implemented here.
+The current coordinate-frame and unit values are descriptive strings; no transform conversion, unit normalization, spatial indexing, culling, streaming, or persistent resource residency system is implemented here.
 
-The next integration proof should replace the deterministic source fixture with a consumer-owned source adapter, exercise source-revision changes across both observers, and compare selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
+A consumer-owned source integration now exists in Experiences' `integrations/CapsuleClinic.VisualizeIntegration`: its local session captures an immutable arena snapshot with a session-issued monotonic revision; consumer factories build coarse and detailed frames from that same snapshot; and a consumer-owned handoff gates detailed promotion on bucket completion, pane coverage, and matching source/observer revisions. This is stronger than the deterministic fixture proof because it exercises an actual Experience-owned state capture, but it remains a bounded CPU/SVG integration with a deterministic fixture resource catalog—not a production world runtime, production resource resolver, or GPU backend. See [Renderer → presentation handoff](PRESENTATION_HANDOFF.md) for the exact evidence and limitations.
+
+The next proof is therefore not “add any consumer adapter”; it is to extend the existing source-linked pattern to another authoritative domain (SingularityCity is a candidate), replace fixture resource catalogs with host-resolved resource preparation, and measure selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
 
 ## Candidate consumer path: SingularityCity
 
