@@ -147,6 +147,77 @@ public sealed class RenderSceneSnapshotTests
     }
 
     [Fact]
+    public void PreservesOneSemanticEntityAcrossMultipleMaterialDrawParts()
+    {
+        var entityId = new RenderEntityId(7001);
+        var snapshot = new RenderSceneSnapshot(
+            "physics-world", 12, "physics-model-frame", "meters",
+            new[]
+            {
+                new RenderSceneEntity(
+                    entityId, "terrain.chunk", Matrix4x4.Identity,
+                    new RenderResourceId(10), new RenderResourceId(20), 6, 0, 0,
+                    RendererRepresentation.Near, partId: new RenderEntityPartId(1)),
+                new RenderSceneEntity(
+                    entityId, "terrain.chunk", Matrix4x4.Identity,
+                    new RenderResourceId(11), new RenderResourceId(21), 12, 6, 0,
+                    RendererRepresentation.Near, partId: new RenderEntityPartId(2))
+            },
+            new[]
+            {
+                new RenderSceneResource(new RenderResourceId(10), RenderSceneResourceKind.Geometry, 12),
+                new RenderSceneResource(new RenderResourceId(11), RenderSceneResourceKind.Geometry, 12),
+                new RenderSceneResource(new RenderResourceId(20), RenderSceneResourceKind.Material, 12),
+                new RenderSceneResource(new RenderResourceId(21), RenderSceneResourceKind.Material, 12)
+            });
+
+        var frame = snapshot.CreateFrame(View);
+
+        Assert.Equal(2, frame.Commands.Count);
+        Assert.All(frame.Commands, command => Assert.Equal(entityId, command.Entity));
+        Assert.Equal(new RenderEntityPartId(1), frame.Commands[0].PartId);
+        Assert.Equal(new RenderEntityPartId(2), frame.Commands[1].PartId);
+        Assert.Equal(new RenderResourceId(20), frame.Commands[0].Material);
+        Assert.Equal(new RenderResourceId(21), frame.Commands[1].Material);
+        Assert.Equal(0, frame.Commands[0].FirstIndex);
+        Assert.Equal(6, frame.Commands[1].FirstIndex);
+        Assert.Equal(12, frame.SourceRevision);
+    }
+
+    [Fact]
+    public void RejectsMultipleDrawPartsWithoutUniquePartIdentity()
+    {
+        var entityId = new RenderEntityId(1);
+        var geometryA = new RenderResourceId(1);
+        var geometryB = new RenderResourceId(3);
+        var materialA = new RenderResourceId(2);
+        var materialB = new RenderResourceId(4);
+        var resources = new[]
+        {
+            new RenderSceneResource(geometryA, RenderSceneResourceKind.Geometry, 1),
+            new RenderSceneResource(geometryB, RenderSceneResourceKind.Geometry, 1),
+            new RenderSceneResource(materialA, RenderSceneResourceKind.Material, 1),
+            new RenderSceneResource(materialB, RenderSceneResourceKind.Material, 1)
+        };
+        var first = new RenderSceneEntity(
+            entityId, "terrain.chunk", Matrix4x4.Identity,
+            geometryA, materialA, 3, 0, 0, RendererRepresentation.Near,
+            partId: new RenderEntityPartId(9));
+        var duplicatePart = new RenderSceneEntity(
+            entityId, "terrain.chunk", Matrix4x4.Identity,
+            geometryB, materialB, 3, 3, 0, RendererRepresentation.Near,
+            partId: new RenderEntityPartId(9));
+        var missingPart = new RenderSceneEntity(
+            entityId, "terrain.chunk", Matrix4x4.Identity,
+            geometryB, materialB, 3, 3, 0, RendererRepresentation.Near);
+
+        Assert.Throws<ArgumentException>(() => new RenderSceneSnapshot(
+            "source", 1, "world", "meters", new[] { first, duplicatePart }, resources));
+        Assert.Throws<ArgumentException>(() => new RenderSceneSnapshot(
+            "source", 1, "world", "meters", new[] { first, missingPart }, resources));
+    }
+
+    [Fact]
     public void RejectsMissingOrWrongKindResourceReferences()
     {
         var entity = new RenderSceneEntity(
