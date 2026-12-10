@@ -17,7 +17,8 @@ public readonly record struct RenderDrawCommand
         RenderResourceId instances = default,
         int instanceCount = 1,
         int firstInstance = 0,
-        RenderEntityId entity = default)
+        RenderEntityId entity = default,
+        RenderEntityPartId partId = default)
     {
         if (!geometry.IsValid)
             throw new ArgumentException("A valid geometry resource is required.", nameof(geometry));
@@ -50,6 +51,7 @@ public readonly record struct RenderDrawCommand
         InstanceCount = instanceCount;
         FirstInstance = firstInstance;
         Entity = entity;
+        PartId = partId;
     }
 
     /// <summary>Gets whether this value contains a valid resource, transform, range, and representation.</summary>
@@ -90,4 +92,7 @@ public readonly record struct RenderDrawCommand
     /// when the producer has not assigned one. This is not a geometry/material resource ID.
     /// </summary>
     public RenderEntityId Entity { get; }
+    /// <summary>Gets the optional stable draw-part identity within the semantic entity.</summary>
+    /// <remarks>Required to distinguish commands when one semantic entity expands to multiple scene-snapshot parts.</remarks>
+    public RenderEntityPartId PartId { get; }
 }
