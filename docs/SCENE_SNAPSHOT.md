@@ -27,6 +27,18 @@ A frame without explicit provenance remains supported for existing callers. Cons
 
 The command snapshot is a CPU-side contract. It does not retain GPU handles, guarantee resource lifetime beyond the producer's catalog contract, submit work to a device, or prove that pixels were presented. A host/backend must still resolve resource identities and enforce its own upload, synchronization, and lifetime rules.
 
+## Multiple draw parts, one semantic identity
+
+A source subject may require more than one draw command—for example, a voxel surface whose triangles retain distinct material IDs. `RenderSceneEntity` therefore represents one draw part of a semantic entity, not necessarily the entire entity's complete geometry. A single-part entity may omit `RenderEntityPartId`; when a snapshot contains multiple draw parts for the same `RenderEntityId`, every part must carry a valid, unique part ID scoped to that entity. `RenderDrawCommand` preserves both identities.
+
+This keeps three identities separate:
+
+- **Entity ID:** the stable source-owned semantic subject (for example, one terrain chunk).
+- **Part ID:** one stable draw partition within that subject (for example, one material region).
+- **Resource IDs:** geometry/material/instance catalog entries that may be replaced as source revisions advance.
+
+The source adapter controls partitioning and index ranges. It must preserve triangle/material association and source topology; Renderer does not extract meshes, smooth block faces, or infer material semantics. The deterministic regression `PreservesOneSemanticEntityAcrossMultipleMaterialDrawParts` proves that two material draw parts retain one entity identity, distinct part identities, ordered index ranges, and source revision through `RenderFrame`. It is a Renderer contract fixture, not a Physics adapter or mesh-conversion proof.
+
 ## Multi-observer contract proof
 
 `MultiObserverSceneSnapshotIntegrationTests` exercises the source-snapshot boundary with one immutable, source-provenanced fixture consumed by two independent `ObserverRepresentationCoordinator` instances. The observers occupy different positions and produce distinct `RenderFrame` command selections from the same source ID/revision.
@@ -48,7 +60,7 @@ The current coordinate-frame and unit values are descriptive strings; no transfo
 
 A consumer-owned source integration now exists in Experiences' `integrations/CapsuleClinic.VisualizeIntegration`: its local session captures an immutable arena snapshot with a session-issued monotonic revision; consumer factories build coarse and detailed frames from that same snapshot; and a consumer-owned handoff gates detailed promotion on bucket completion, pane coverage, and matching source/observer revisions. This is stronger than the deterministic fixture proof because it exercises an actual Experience-owned state capture, but it remains a bounded CPU/SVG integration with a deterministic fixture resource catalog—not a production world runtime, production resource resolver, or GPU backend. See [Renderer → presentation handoff](PRESENTATION_HANDOFF.md) for the exact evidence and limitations.
 
-The next proof is therefore not “add any consumer adapter”; it is to extend the existing source-linked pattern to another authoritative domain (SingularityCity is a candidate), replace fixture resource catalogs with host-resolved resource preparation, and measure selected work against a full-rate baseline. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
+The next proof is to adapt another authoritative domain (Physics volumetric terrain is the current consumer request; SingularityCity remains a candidate), replace fixture resource catalogs with host-resolved resource preparation, and measure selected work against a full-rate baseline. The Physics adapter must map its source revision, coordinate frame, chunk/subject identity, mesh topology, and per-triangle material regions into stable entity/part/resource identities without moving meshing into Renderer. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
 
 ## Candidate consumer path: SingularityCity
 
