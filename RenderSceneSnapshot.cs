@@ -72,7 +72,8 @@ public sealed record RenderSceneEntity
         RendererRepresentation representation,
         RenderResourceId instances = default,
         int instanceCount = 1,
-        int firstInstance = 0)
+        int firstInstance = 0,
+        RenderEntityPartId partId = default)
     {
         if (!entity.IsValid)
             throw new ArgumentException("A scene entity requires a stable identity.", nameof(entity));
@@ -108,6 +109,7 @@ public sealed record RenderSceneEntity
         Instances = instances;
         InstanceCount = instanceCount;
         FirstInstance = firstInstance;
+        PartId = partId;
     }
 
     /// <summary>Gets the stable identity assigned by the authoritative source.</summary>
@@ -134,6 +136,8 @@ public sealed record RenderSceneEntity
     public int InstanceCount { get; }
     /// <summary>Gets the first instance in the instance-data range.</summary>
     public int FirstInstance { get; }
+    /// <summary>Gets the optional stable draw-part identity within the semantic entity.</summary>
+    public RenderEntityPartId PartId { get; }
 }
 
 /// <summary>
@@ -194,8 +198,21 @@ public sealed class RenderSceneSnapshot
         var resourceValues = resources.ToArray();
         if (entityValues.Any(entity => entity is null))
             throw new ArgumentException("A scene snapshot cannot contain a null entity.", nameof(entities));
-        if (entityValues.Select(entity => entity.Entity).Distinct().Count() != entityValues.Length)
-            throw new ArgumentException("Scene entity identities must be unique within a snapshot.", nameof(entities));
+        foreach (var entityGroup in entityValues.GroupBy(entity => entity.Entity))
+        {
+            var parts = entityGroup.ToArray();
+            if (parts.Length <= 1)
+                continue;
+
+            if (parts.Any(part => !part.PartId.IsValid))
+                throw new ArgumentException(
+                    "A semantic entity with multiple draw parts requires an explicit part identity for every part.",
+                    nameof(entities));
+            if (parts.Select(part => part.PartId).Distinct().Count() != parts.Length)
+                throw new ArgumentException(
+                    "Draw-part identities must be unique within their semantic entity.",
+                    nameof(entities));
+        }
         if (resourceValues.Any(resource => !resource.Id.IsValid || !Enum.IsDefined(resource.Kind) ||
             resource.SourceRevision < 0 || resource.SourceRevision > sourceRevision))
             throw new ArgumentException("Every resource must be valid and cannot originate from a future source revision.", nameof(resources));
@@ -250,7 +267,7 @@ public sealed class RenderSceneSnapshot
                 entity.Geometry, entity.Material, entity.WorldTransform,
                 entity.IndexCount, entity.FirstIndex, entity.BaseVertex,
                 entity.Representation, entity.Instances, entity.InstanceCount,
-                entity.FirstInstance, entity.Entity);
+                entity.FirstInstance, entity.Entity, entity.PartId);
         }
 
         return new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions);
