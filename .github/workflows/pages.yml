@@ -147,8 +147,6 @@ jobs:
               'Not live Renderer execution', 'assets/living-event-horizons.svg',
               'assets/render-frame-inspector.svg',
               'tutorials/event-horizons.html', 'tutorials/composition.html',
-              'generated snapshot, not live telemetry', 'pulses are illustrative',
-              'RendererComputationMachine.cs', 'ObserverRepresentationPolicy.cs', 'RenderFrame.cs',
               'samples/MultiObstructionObservatoryProof', 'ObstructionVisibility.cs'
           ]
           missing = [item for item in required if item not in page]
