@@ -146,6 +146,9 @@ jobs:
               'data-go="3"', 'data-go="4"', 'data-go="5"', 'prefers-reduced-motion', 'aria-label=',
               'Not live Renderer execution', 'assets/living-event-horizons.svg',
               'assets/render-frame-inspector.svg',
+              'tutorials/event-horizons.html', 'tutorials/composition.html',
+              'generated snapshot, not live telemetry', 'pulses are illustrative',
+              'RendererComputationMachine.cs', 'ObserverRepresentationPolicy.cs', 'RenderFrame.cs',
               'samples/MultiObstructionObservatoryProof', 'ObstructionVisibility.cs'
           ]
           missing = [item for item in required if item not in page]
@@ -155,6 +158,29 @@ jobs:
           for asset in ("renderer-composition.svg", "living-event-horizons.svg", "render-frame-inspector.svg"):
               if not (site / "assets" / asset).is_file():
                   raise SystemExit(f"Required exhibit asset is missing: {asset}")
+
+          chapters = {
+              "tutorials/event-horizons.html": [
+                  "Living Event", "generated snapshot, not live telemetry",
+                  "RendererComputationMachine.cs", "prefers-reduced-motion",
+                  "../assets/living-event-horizons.svg"
+              ],
+              "tutorials/composition.html": [
+                  "Renderer", "pulses are illustrative", "ObserverRepresentationPolicy.cs",
+                  "EventHorizonBucketDependencyGraph.cs", "RenderFrame.cs",
+                  "prefers-reduced-motion", "../assets/renderer-composition.svg"
+              ]
+          }
+          for relative_path, required_fragments in chapters.items():
+              chapter = site / relative_path
+              if not chapter.is_file():
+                  raise SystemExit(f"Required tutorial chapter is missing: {relative_path}")
+              html = chapter.read_text(encoding="utf-8")
+              missing = [fragment for fragment in required_fragments if fragment not in html]
+              if missing:
+                  raise SystemExit(f"{relative_path} is missing required tutorial content: " + ", ".join(missing))
+              if "<h1" not in html or 'aria-label="Tutorial navigation"' not in html:
+                  raise SystemExit(f"{relative_path} lacks semantic heading or navigation")
 
           arrival = declaration.get("arrival", {})
           if not 20 <= arrival.get("durationSeconds", 0) <= 45:
