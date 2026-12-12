@@ -112,3 +112,31 @@ TheSingularityWorkshop
 ## Representation identity lifetime
 
 `HorizonRepresentationHandoff` requires every representation instance ID to be unique for the lifetime of that handoff. A cancelled or superseded ID cannot be staged again. This prevents a late asynchronous completion from an abandoned preparation from matching a newer candidate that reuses the same ID (the ABA problem). The handoff remains responsible only for atomic selection; it does not schedule preparation or own resources.
+
+## 5. Interactive 2D Experiences: the Capsule Clinic boundary
+
+A 2D Experience does not need a game-specific Renderer API. The Experience remains authoritative for board state, legal moves, matching rules, score, timing, and player intent. Its presentation adapter captures a stable source snapshot and translates the visual facts into Renderer-owned scene/frame inputs.
+
+A practical mapping using the current contracts is:
+
+| Experience fact | Renderer-facing representation | Owner / limit |
+|---|---|---|
+| Stable piece, capsule, board-cell, or effect identity | Semantic entity identity on scene/draw parts | Experience assigns identity; Renderer preserves it |
+| One semantic object with multiple visual layers or material parts | Distinct draw commands with stable `PartId` values | Renderer carries identity; Visualize resolves resources |
+| Near board and immediate effects | `Interactive` / `Near` representation selected by observer policy | This is a visual-detail tier, not permission to mutate game state |
+| Reduced contextual or spectator view | `Aggregate` / `Distant` representation, or retained image composition | Experience defines what may be summarized; Renderer selects policy |
+| Pre-rendered board/effect layer | `RenderImageComposition` reference with source bucket, content, source, observer revisions, extent, and layer | Image provider owns pixels and lifetime; Renderer owns only the immutable reference |
+| Source snapshot used to build the frame | `RenderFrame.SourceId`, `SourceRevision`, optional opaque `SourceRevisionId` | Producer supplies provenance; these fields do not prove completeness or freshness by themselves |
+
+The current public frame is deliberately not an input or interaction protocol. Pointer coordinates, hit testing, keyboard/gamepad actions, focus, accessibility semantics, legal-action validation, and authoritative state transitions remain with GUI and the Experience. A GUI adapter may use the stable entity/part identity associated with a presented object to correlate a hit-tested visual with an Experience-owned action target, but it must not treat a draw command as authorization to perform that action.
+
+For a Capsule Clinic-style puzzle, the useful first transition is not a distant-world simulation. It is a bounded, testable change in presentation cost: retain the same authoritative board snapshot and semantic identities while selecting a coarse board/context representation versus a detailed active-board representation. Any promotion of prepared detail must be gated by the Experience's source revision and observer/view revision; an older prepared image or frame must not replace a newer active state. The existing bucket and prepared-handoff contracts can coordinate that transition, but the Experience owns the meaning of its state and the GUI owns player interaction.
+
+This keeps the three presentation responsibilities distinct:
+
+- **GUI** receives player input, exposes focus/accessibility, performs hit testing, and routes an intent to the Experience.
+- **Renderer** selects observer-relative visual representation and emits stable, renderer-neutral frame semantics.
+- **Visualize** resolves geometry, materials, retained images, and backend resources into an actual visual output.
+
+A CPU/SVG fixture can prove the identity, revision, representation, and handoff contract. It cannot prove production GPU residency, frame pacing, pixel-perfect board composition, or game-rule correctness. Those require their respective owning integration and runtime evidence.
+
