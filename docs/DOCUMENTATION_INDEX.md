@@ -56,6 +56,15 @@ Start with the runnable [observer → buckets → frame proof](gallery/observer-
 
 Then browse the [Gallery](GALLERY.md), which links each visual to its recipe, source, and evidence boundary. Current proofs are deterministic CPU-side model/frame proofs and SVG manifestations. They do not establish GPU execution or a universal performance improvement.
 
+## Live Pages field notes
+
+The Light Foundry includes two Renderer-owned tutorial chapters with stable routes:
+
+- [Living Event Horizons](../site/tutorials/event-horizons.html) — FSM_API-driven representation-state snapshots and SVG construction.
+- [Renderer Composition](../site/tutorials/composition.html) — observer selection, Event Horizon buckets, dependency-aware refresh, and the neutral RenderFrame handoff.
+
+The Pages build validates both chapters and their referenced exhibits. A successful artifact build is not a deployment; use the repository's explicit manual deployment gate.
+
 ## 05 — Choose your next step
 
 - **Learn the theory:** [Rendering Theory](RENDERING_THEORY.md) → [Theory practice and traceability](THEORY_PRACTICE_AND_TRACEABILITY.md).
