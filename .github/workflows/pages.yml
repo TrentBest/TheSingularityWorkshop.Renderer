@@ -166,7 +166,7 @@ jobs:
               "tutorials/composition.html": [
                   "Renderer", "pulses are illustrative", "ObserverRepresentationPolicy.cs",
                   "EventHorizonBucketDependencyGraph.cs", "RenderFrame.cs",
-                  "prefers-reduced-motion", "../assets/renderer-composition.svg"
+                  "animateMotion", "@keyframes fade", "prefers-reduced-motion", "../assets/renderer-composition.svg"
               ]
           }
           for relative_path, required_fragments in chapters.items():
