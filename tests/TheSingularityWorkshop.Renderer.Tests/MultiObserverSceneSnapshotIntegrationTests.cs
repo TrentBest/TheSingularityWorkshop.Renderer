@@ -47,6 +47,20 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             [RendererRepresentation.Distant, RendererRepresentation.Distant, RendererRepresentation.Near],
             firstB.Frame.Commands.Select(command => command.Representation));
 
+        // Compare the two observer-selected frames with an equivalent all-interactive
+        // baseline over the same entities. This is deterministic index-work accounting,
+        // not a wall-clock benchmark or a claim about GPU cost.
+        var selectedIndexWork = firstA.Frame.Commands.Sum(command => command.IndexCount)
+            + firstB.Frame.Commands.Sum(command => command.IndexCount);
+        var allInteractiveBaseline = source.Entities.Count
+            * IndexCount(RendererRepresentation.Interactive)
+            * 2;
+        Assert.Equal(1_488, selectedIndexWork);
+        Assert.Equal(5_400, allInteractiveBaseline);
+        Assert.True(selectedIndexWork < allInteractiveBaseline);
+        Assert.Equal(72, (int)Math.Round(
+            100d * (1d - (double)selectedIndexWork / allInteractiveBaseline)));
+
         // Both views consume the same immutable source revision. Only observer-relative
         // representation/resource choices differ; source entity identity and transforms do not.
         for (var index = 0; index < source.Entities.Count; index++)
