@@ -52,7 +52,7 @@ The regressions verify:
 - in-cadence evaluation reuses one observer's cached results without changing the other observer's reuse accounting;
 - when the source advances from revision 7 to revision 8, both observers independently invalidate and refresh their selected buckets, retain stable entity identities, and then independently reuse the revision-8 output.
 
-This closes the deterministic source-revision invalidation contract gap; it is still a fixture, not a connection to a live consumer-owned world, shared-resource arbitration, or production scene feed. The test does not claim that computation is shared across observers or that CPU command frames were submitted to a GPU.
+The first multi-observer regression also accounts for selected index work across both assembled frames: 1,488 indices versus 5,400 when all six entity-observer projections use the full Interactive representation (72% fewer in this deliberately small fixture). This is deterministic representation-work accounting only—not elapsed-time, allocation, GPU, or population-scaling evidence. The source remains a synthetic fixture, not a live consumer-owned world or production scene feed; computation and resource arbitration are not shared across observers.
 
 ## Current limits and next proof
 
