@@ -147,6 +147,7 @@ jobs:
               'Not live Renderer execution', 'assets/living-event-horizons.svg',
               'assets/render-frame-inspector.svg',
               'tutorials/event-horizons.html', 'tutorials/composition.html',
+              'tutorials/multi-observer.html',
               'samples/MultiObstructionObservatoryProof', 'ObstructionVisibility.cs'
           ]
           missing = [item for item in required if item not in page]
@@ -167,6 +168,11 @@ jobs:
                   "Renderer", "pulses are illustrative", "ObserverRepresentationPolicy.cs",
                   "EventHorizonBucketDependencyGraph.cs", "RenderFrame.cs",
                   "animateMotion", "@keyframes fade", "prefers-reduced-motion", "../assets/renderer-composition.svg"
+              ],
+              "tutorials/multi-observer.html": [
+                  "The Observer's", "1,488", "5,400", "72%", "deterministic fixture",
+                  "MultiObserverSceneSnapshotIntegrationTests", "prefers-reduced-motion",
+                  "One source. Two stations."
               ]
           }
           for relative_path, required_fragments in chapters.items():
