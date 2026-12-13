@@ -146,13 +146,11 @@ A CPU/SVG fixture can prove the identity, revision, representation, and handoff 
 
 Renderer issue [#42](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/42) defines a consumer-shaped retail projection without moving retail semantics into this repository. The SingularityCo source owns the storefront, aisle, shelf-bay, product-display identities, layout, catalog facts, and interaction targets. Renderer consumes a source-owned snapshot and emits observer-relative frame commands; it does not decide product availability, pricing, legal actions, or store workflow.
 
-The new `RetailConsumerFrameContractTests` fixture exercises the narrow Renderer boundary:
+The `RetailConsumerFrameContractTests` suite now contains two deliberately separate proofs:
 
-- One immutable retail source identity/revision and coordinate-frame label are represented in two observer-specific projections.
-- Stable source entity IDs for storefront, aisle, shelf bay, and featured product survive the change from near to interactive representation.
-- Each frame carries the same source revision and opaque source-native revision token while its `RenderView` carries a distinct observer position and view/projection matrices.
-- The snapshot resource catalog rejects a resource claiming a future source revision.
+- The frame-contract fixture represents one immutable retail-shaped source identity/revision in two observer-specific projections. Stable storefront, aisle, shelf-bay, and featured-product IDs survive near-to-interactive changes; both frames preserve the same numeric and opaque source revision while carrying distinct observer views. The resource catalog rejects a resource claiming a future source revision. This test supplies already-selected tiers and proves the frame boundary only.
+- The policy fixture uses the actual `ObserverRepresentationPolicy` and `ObserverRepresentationCoordinator` against synthetic shelf/product positions. At the aisle observer, both candidates select `Near`; at the close observer, both select `Interactive`. It completes the bucket refreshes and reads the active representations, proving the policy/coordinator path—not merely hand-authored tier values.
 
-This fixture deliberately constructs the two observer projections with already-selected representation values. It does **not** claim that the distance/attention policy selected them, that a live SingularityCo scene adapter exists, or that Visualize rendered the frames. The source/observer selection, retail projection, host composition, browser input, resource lifetime, and backend manifestation remain separate proof obligations.
+Together these are deterministic Renderer-side proofs of frame provenance and observer-distance selection. They remain synthetic: no live SingularityCo projection or observer feed is connected, the retail frame is not yet assembled by a consumer adapter from those policy results, and Visualize has not rendered the frames. Host composition, browser input, resource lifetime, and backend manifestation remain separate proof obligations.
 
 The supported ownership chain remains: SingularityCo projects retail facts; Renderer selects representation and emits `RenderFrame`; Visualize resolves resources and manifests the scene; the host/GUI owns camera controls, pointer hit-testing, and player intent; StoryBuilder owns the visitor journey.
