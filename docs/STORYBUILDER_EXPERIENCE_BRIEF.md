@@ -113,3 +113,12 @@ Use explicit labels such as **CPU policy proof**, **synthetic observer fixture**
 - [Renderer-to-presentation handoff](PRESENTATION_HANDOFF.md)
 - [Living Renderer guide](LIVING_RENDERER.md)
 - [Visual gallery](GALLERY.md)
+
+
+## Consumer candidate: SingularityCo immersive retail floor
+
+Renderer issue [#42](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/42) and Visualize issue [#60](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/60) define a promising visitor journey: enter a connected storefront, move down a broad aisle, approach a shelf bay, and inspect one featured product. The lesson is not a retail dashboard—it is one authoritative store projection viewed at different observer distances and attention levels.
+
+The Renderer-side `RetailConsumerFrameContractTests` fixture now verifies stable source identities for storefront, aisle, shelf bay, and product display across near and interactive frame projections, with unchanged source provenance and distinct observer views. It is intentionally a contract fixture, not a live store feed or an implemented policy-driven transition. StoryBuilder should treat it as a technical design beat until SingularityCo supplies the real scene projection and Visualize proves the browser/backend host path.
+
+Narrative opportunity: make the storefront remain legible as the visitor walks inward; then let the shelf bay and featured product gain detail without changing their source identity. A diegetic instrument panel can reveal which source revision and representation each view consumed. The host owns movement, interaction, and camera; Visualize owns resource manifestation; Renderer owns only observer-relative representation and neutral frame semantics. Do not present this as live until the consumer and Visualize integration tests exist.
