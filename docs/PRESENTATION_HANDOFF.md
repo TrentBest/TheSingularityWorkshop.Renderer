@@ -140,3 +140,19 @@ This keeps the three presentation responsibilities distinct:
 
 A CPU/SVG fixture can prove the identity, revision, representation, and handoff contract. It cannot prove production GPU residency, frame pacing, pixel-perfect board composition, or game-rule correctness. Those require their respective owning integration and runtime evidence.
 
+
+
+## 6. Immersive retail observer projection: contract proof
+
+Renderer issue [#42](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/42) defines a consumer-shaped retail projection without moving retail semantics into this repository. The SingularityCo source owns the storefront, aisle, shelf-bay, product-display identities, layout, catalog facts, and interaction targets. Renderer consumes a source-owned snapshot and emits observer-relative frame commands; it does not decide product availability, pricing, legal actions, or store workflow.
+
+The new `RetailConsumerFrameContractTests` fixture exercises the narrow Renderer boundary:
+
+- One immutable retail source identity/revision and coordinate-frame label are represented in two observer-specific projections.
+- Stable source entity IDs for storefront, aisle, shelf bay, and featured product survive the change from near to interactive representation.
+- Each frame carries the same source revision and opaque source-native revision token while its `RenderView` carries a distinct observer position and view/projection matrices.
+- The snapshot resource catalog rejects a resource claiming a future source revision.
+
+This fixture deliberately constructs the two observer projections with already-selected representation values. It does **not** claim that the distance/attention policy selected them, that a live SingularityCo scene adapter exists, or that Visualize rendered the frames. The source/observer selection, retail projection, host composition, browser input, resource lifetime, and backend manifestation remain separate proof obligations.
+
+The supported ownership chain remains: SingularityCo projects retail facts; Renderer selects representation and emits `RenderFrame`; Visualize resolves resources and manifests the scene; the host/GUI owns camera controls, pointer hit-testing, and player intent; StoryBuilder owns the visitor journey.
