@@ -252,3 +252,14 @@ This is a proposed proving ground, not a currently implemented feature. It shoul
 A butterfly count is not itself the success metric. The gate is whether observer-relevant work grows more slowly than total represented population while motion, identity, density, depth, and visible transitions remain convincing. If it fails, the measurements should tell us whether the limiting factor is FSM dispatch, policy/scheduling, simulation, geometry generation, frame assembly, or presentation.
 
 Keep ecological truth separate from the artistic premise: this is intentionally impossible-scale spectacle inspired by monarch migration, not a claim that such a population is naturally sustainable.
+
+
+## Consumer proof: immersive retail observer frames
+
+- [x] Add a bounded retail-shaped contract fixture proving stable storefront/aisle/shelf/product entity identities, distinct observer view inputs, source and opaque revision preservation, and rejection of future-revision resources.
+- [ ] Connect a real SingularityCo-owned scene projection and observer input to the Renderer policy/coordinator; keep retail facts and interactions in SingularityCo.
+- [ ] Prove selected representation transitions from the same captured retail source revision using the actual consumer adapter, including stale source/observer preparation rejection.
+- [ ] Coordinate with Visualize's reusable browser scene path and prove resource identity/lifetime mapping and host composition.
+- [ ] Keep Pages/browser interaction, camera input, hit-testing, and cinematic progression outside Renderer.
+
+**Evidence classification:** `RetailConsumerFrameContractTests` is a deterministic Renderer API contract fixture. It proves the frame boundary only; it is not a live retail adapter, a policy-selection integration, browser-host composition, or GPU/backend proof. See [Renderer → presentation handoff](PRESENTATION_HANDOFF.md#6-immersive-retail-observer-projection-contract-proof).
