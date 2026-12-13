@@ -122,3 +122,23 @@ Renderer issue [#42](https://github.com/TrentBest/TheSingularityWorkshop.Rendere
 The Renderer-side `RetailConsumerFrameContractTests` fixture now verifies stable source identities for storefront, aisle, shelf bay, and product display across near and interactive frame projections, with unchanged source provenance and distinct observer views. It is intentionally a contract fixture, not a live store feed or an implemented policy-driven transition. StoryBuilder should treat it as a technical design beat until SingularityCo supplies the real scene projection and Visualize proves the browser/backend host path.
 
 Narrative opportunity: make the storefront remain legible as the visitor walks inward; then let the shelf bay and featured product gain detail without changing their source identity. A diegetic instrument panel can reveal which source revision and representation each view consumed. The host owns movement, interaction, and camera; Visualize owns resource manifestation; Renderer owns only observer-relative representation and neutral frame semantics. Do not present this as live until the consumer and Visualize integration tests exist.
+
+
+## StoryBuilder authored-scene/beat v1: Renderer adapter boundary
+
+StoryBuilder now publishes the provider-neutral `storybuilder.authored-scene-beat.v1` manifest. Renderer should consume it only through an explicit Experience/host adapter; the manifest is authored narrative data, not a RenderFrame and not a renderer-command list.
+
+Recommended mapping rules:
+
+- Scope `RenderSceneSnapshot.SourceId` to the StoryBuilder workspace + logical `sceneId`, so the revision counter is scoped to one stable scene.
+- Map positive `sceneRevisionNumber` to the monotonic numeric `SourceRevision`; preserve the exact `sceneRevisionId` UUID in the opaque `SourceRevisionId`. Retain the exact exported manifest bytes and a content digest in the consumer, because StoryBuilder's mutable workspace retains only the current scene body.
+- Preserve every authored beat UUID and authored sequence in the consumer adapter. If the current Renderer entity identifier requires a numeric key, use a collision-checked, stable identity registry; never truncate a UUID or derive a potentially colliding integer hash.
+- Treat beat kind, actor references, action/reaction/dialogue, pose, intent, and emotional tone as authored semantics for the Experience/StoryBuilder narrative layer. They do not become geometry or interaction permission merely because they are represented in a frame.
+- Treat `intendedDurationMilliseconds` as editorial timing intent. The Experience/host owns playback and simulation scheduling; Renderer does not become a story playback scheduler.
+- Resolve `mediaReferences` by exact `visualAssetId` + `visualAssetRevisionId`. Preserve the manifest's asset source IDs, content digest, rights status, attribution, license, and rights-evidence reference in the consumer/media resolver. Rights metadata is author-declared provenance, not a legal determination or permission grant. Do not render restricted, unspecified, or review-required assets as cleared media.
+- A visual asset may become a retained Renderer image composition only when it actually represents a precomposed visual layer with the required source-bucket/revision and observer metadata. Ordinary beat media references remain media references; they are not automatically geometry resources.
+- Preserve `eventIds` as links to StoryBuilder canonical world events. They are not proof that an event occurred and must not mutate source-world state.
+
+The v1 schema deliberately has no camera, transform, coordinate frame, geometry, material, observer policy, renderer tier, playback scheduler, or input contract. The Experience supplies its own spatial composition and stable source entities; Renderer then applies observer-relative representation and emits neutral frame semantics. Visualize resolves resources and manifests the frame. GUI/host owns camera, controls, permissions, and lifecycle.
+
+Contract source: [StoryBuilder authored scene/beat v1](https://github.com/TrentBest/StoryBuilder/blob/development/docs/AUTHORED_SCENE_BEAT_CONTRACT.md) and [normative JSON schema](https://github.com/TrentBest/StoryBuilder/blob/development/contracts/authored-scene-beat.v1.schema.json). This mapping is an adapter design, not a claim that Renderer currently imports StoryBuilder or consumes a live manifest.
