@@ -62,6 +62,19 @@ A consumer-owned source integration now exists in Experiences' `integrations/Cap
 
 The next proof is to adapt another authoritative domain (Physics volumetric terrain is the current consumer request; SingularityCity remains a candidate), replace fixture resource catalogs with host-resolved resource preparation, and measure selected work against a full-rate baseline. The Physics adapter must map its source revision, coordinate frame, chunk/subject identity, mesh topology, and per-triangle material regions into stable entity/part/resource identities without moving meshing into Renderer. It must report work, allocations, and elapsed time separately. Cross-observer shared computation requires explicit dependency/ownership rules and independent evidence; GPU execution and presentation require a separate backend proof.
 
+## Physics volumetric terrain: adapter acceptance boundary
+
+The current Physics source contract is now concrete enough to specify the adapter gate, but not to claim an implemented integration:
+
+- `VoxelSurfaceMesh3d` exposes shared `Vector3d` world-space vertices, flattened triangle indices, one material ID per triangle, and one outward normal per triangle. It is an exposed block-face surface, not a smoothed or continuous isosurface.
+- `SparseMaterialVoxelVolumeEnvelope3d` preserves dataset/revision identity, coordinate-frame ID, linear unit, axis convention, vertical datum and positive direction, material-catalog identity, source/model/algorithm provenance, and the immutable sparse-volume snapshot.
+- Physics explicitly states that this envelope metadata does not perform coordinate transforms, unit conversion, georeferencing, material lookup, resampling, meshing, or terrain interpretation. A metadata string is not a transform.
+- Renderer currently has no Physics project reference; its core snapshot contract accepts stable source/entity/part/resource IDs, descriptive frame/unit labels, draw ranges, and optional opaque revision identity. It does not accept or convert Physics mesh payloads.
+
+Therefore the next integration should be a consumer/host adapter, not a new Renderer-to-Physics dependency. Before creating Renderer snapshot entities, the adapter must validate a declared transform from the Physics frame into the host render frame, unit scale, axis mapping/handedness, vertical datum and positive direction, finite/range-safe conversion from double coordinates to the host geometry format, and the expected precision error bound. It must retain the Physics opaque `RevisionId` as `SourceRevisionId`, supply a genuinely monotonic numeric ordering revision separately, preserve chunk/subject identity, and partition triangles by stable material region while retaining triangle-to-material association and stable part IDs. Geometry upload, material resolution, resource lifetime, and GPU residency remain host/Visualize responsibilities.
+
+A valid acceptance test should use an actual Physics-produced immutable envelope and extracted mesh, prove the coordinate transform against known points, reject missing or incompatible spatial metadata and precision overflow, preserve normals/topology/material assignment, build source-provenanced Renderer frames, and verify stale source revisions cannot be promoted. Until that consumer-owned adapter and test exist, Renderer’s current volumetric tests remain synthetic contract fixtures—not Physics integration.
+
 ## Candidate consumer path: SingularityCity
 
 The current City/Visualize work is a useful integration target, but it is not yet a live authoritative scene feed:
