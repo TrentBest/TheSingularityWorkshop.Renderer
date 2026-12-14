@@ -1,6 +1,6 @@
 # Multidimensional Observer Pipeline — Composition Contract
 
-> Status: design and acceptance gate. This document describes the contract required to compose existing Renderer policies. It does not claim that the composed pipeline or a public API exists.
+> Status: partial executable foundations plus an open composition gate. The distance-policy coordinator now has an explicit fail-closed outcome for an unachievable minimum representation. The multidimensional candidate-to-horizon/bucket composition described below is still not implemented as one public pipeline.
 
 ## Current executable pieces
 
@@ -9,7 +9,7 @@ Renderer currently has two distinct decision paths:
 1. `DeterministicRepresentationPolicy` ranks host-supplied candidates using projected size, visibility confidence, semantic salience, observer role, task intent, component-wise minimum fidelity, and independent estimated resource ceilings. It returns a selected candidate or an explicit no-selection decision. Candidate IDs are unique within a selection; candidate hysteresis is scoped to observer ID, observer role, and authoritative source identity.
 2. `ObserverRepresentationCoordinator` applies distance-based `ObserverRepresentationPolicy` selection, retains the selected Event Horizon identity, advances the bucket's FSM representation state, and requests refresh work or confirms valid cache reuse. Each bucket has independent cadence, invalidation, and refresh-ticket generations.
 
-These paths are tested independently. The missing seam is an explicit, tested composition that connects a selected multidimensional candidate to a horizon, bucket, cadence, and refresh lifecycle.
+These paths are tested independently. The distance-policy coordinator additionally rejects an unachievable minimum before any bucket revision, invalidation, cadence metric, refresh ticket, or FSM state is changed; the result reports `IsFeasible == false` and does not claim cache reuse. The missing seam remains an explicit, tested composition that connects a selected multidimensional candidate to a horizon, bucket, cadence, and refresh lifecycle.
 
 ## Required composition order
 
@@ -30,7 +30,7 @@ A no-selection result is a first-class outcome, not a reason to pick the cheapes
 - Do not advance the selected representation FSM, issue a replacement refresh ticket, or report a successful candidate selection.
 - Do not claim a cached representation is reusable unless its own provenance, membership, observer revision, and component-wise fidelity are independently known to satisfy the current request. The current bucket cache contract does not yet carry the full candidate profile needed to prove that.
 - Preserve the last committed visible representation where the presentation handoff can safely do so; continuity is not proof that the requested fidelity floor is met.
-- Return an explicit unsatisfied/no-feasible result with rejection reasons so the host can revise its budget, supply another candidate, or report the unmet requirement.
+- The distance-only coordinator now returns an explicit unsatisfied evaluation (`IsFeasible == false`, `Decision.MinimumRepresentationSatisfied == false`) with no refresh ticket and no cache-reuse claim. It resolves the diagnostic bucket but leaves its source/observer revisions, dirty reasons, metrics, and FSM state untouched. The multidimensional candidate pipeline still needs richer rejection reasons and provenance-aware feasibility.
 
 ## Acceptance tests required before public API
 
@@ -38,7 +38,8 @@ A no-selection result is a first-class outcome, not a reason to pick the cheapes
 - Distance baseline, candidate target, and correctness floor combine monotonically; a floor promotion selects the corresponding horizon and bucket.
 - A selected candidate cannot be routed to a bucket whose cadence is slower than its required update cadence.
 - Candidate selection with mismatched source identity/revision or observer identity/role/revision is rejected before FSM or bucket mutation.
-- No feasible candidate issues no refresh ticket, does not advance FSM state, and does not silently reuse output whose fidelity/provenance cannot be proven.
+- [x] An unachievable distance-policy minimum returns `IsFeasible == false`, issues no refresh ticket, does not advance FSM state, does not mutate bucket revisions/dirty reasons/metrics, and does not claim cache reuse. The multidimensional no-feasible path still needs candidate rejection reasons and provenance/fidelity evidence.
+- [ ] No feasible multidimensional candidate issues no refresh ticket, does not advance FSM state, and does not silently reuse output whose fidelity/provenance cannot be proven.
 - A feasible candidate selects the expected horizon/bucket and preserves its identity through refresh and publication.
 - A source, observer, or membership change during preparation rejects stale output without invalidating unrelated bucket work.
 - Reuse and refresh outcomes are distinguishable and observable; estimates are never described as measured backend execution.
