@@ -85,6 +85,7 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Complete(near);
         Complete(far);
         Complete(environment);
+        var acceptedEnvironmentRefreshesBeforeMove = environment.Metrics.AcceptedRefreshes;
 
         // Start replacement work for both affected buckets and cadence-due work for
         // an unrelated bucket. The move must invalidate both membership generations.
@@ -106,7 +107,7 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.True(environment.HasValidRepresentation);
         Assert.Equal(1, near.Metrics.RejectedRefreshes);
         Assert.Equal(1, far.Metrics.RejectedRefreshes);
-        Assert.Equal(1, environment.Metrics.AcceptedRefreshes);
+        Assert.Equal(acceptedEnvironmentRefreshesBeforeMove + 1, environment.Metrics.AcceptedRefreshes);
         Assert.Empty(index.GetMembers(near));
         Assert.Equal(new[] { "cohort:9" }, index.GetMembers(far));
     }
