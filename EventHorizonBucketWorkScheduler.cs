@@ -1,0 +1,97 @@
+namespace TheSingularityWorkshop.Renderer;
+
+/// <summary>
+/// Admits work at the Event Horizon bucket boundary before enumerating bucket members.
+/// </summary>
+/// <remarks>
+/// Hosts call this once for the buckets belonging to one selected horizon and visual domain.
+/// Each bucket performs one cadence/validity check. A valid, not-due bucket reports cache reuse
+/// without exposing or enumerating its members. Only buckets that issue a refresh ticket produce
+/// a deterministic membership snapshot for preparation.
+///
+/// This avoids repeating per-member policy and preparation decisions merely to discover that a
+/// cohort is not due. It does not eliminate the host's cost of discovering the relevant buckets,
+/// maintain spatial membership, or decide which source events invalidate a bucket. Membership
+/// changes invalidate the bucket and make any in-flight ticket stale.
+/// </remarks>
+public sealed class EventHorizonBucketWorkScheduler
+{
+    /// <summary>
+    /// Checks each supplied bucket once and snapshots members only for buckets whose refresh is due.
+    /// </summary>
+    /// <param name="horizon">The single Event Horizon whose buckets are being admitted.</param>
+    /// <param name="buckets">The visual-domain buckets belonging to that horizon.</param>
+    /// <param name="membership">The stable member-to-bucket index for this visual domain.</param>
+    /// <param name="now">Deterministic time used for cadence evaluation.</param>
+    /// <returns>One admission result per supplied bucket, in input order.</returns>
+    public IReadOnlyList<EventHorizonBucketWorkAdmission> Admit(
+        EventHorizon horizon,
+        IEnumerable<EventHorizonBucket> buckets,
+        EventHorizonBucketMembershipIndex membership,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(horizon);
+        ArgumentNullException.ThrowIfNull(buckets);
+        ArgumentNullException.ThrowIfNull(membership);
+
+        var results = new List<EventHorizonBucketWorkAdmission>();
+        var seen = new HashSet<EventHorizonBucket>();
+
+        foreach (var bucket in buckets)
+        {
+            ArgumentNullException.ThrowIfNull(bucket);
+            if (!ReferenceEquals(bucket.Horizon, horizon))
+            {
+                throw new ArgumentException(
+                    $"Bucket '{bucket.Name}' belongs to horizon '{bucket.Horizon.Name}', not '{horizon.Name}'.",
+                    nameof(buckets));
+            }
+
+            if (!seen.Add(bucket))
+                throw new ArgumentException("A bucket may be admitted only once per horizon pass.", nameof(buckets));
+
+            if (bucket.TryBeginRefresh(now, out var ticket))
+            {
+                // The membership snapshot is intentionally taken only after the bucket admits
+                // work. A concurrent membership change dirties the bucket and invalidates ticket.
+                var members = membership.GetMembers(bucket);
+                results.Add(new EventHorizonBucketWorkAdmission(
+                    bucket,
+                    ticket,
+                    Array.AsReadOnly(members.ToArray()),
+                    CanReuseCachedRepresentation: false));
+                continue;
+            }
+
+            var canReuse = bucket.TryRecordReuse();
+            results.Add(new EventHorizonBucketWorkAdmission(
+                bucket,
+                RefreshTicket: null,
+                Members: Array.Empty<string>(),
+                CanReuseCachedRepresentation: canReuse));
+        }
+
+        return results.AsReadOnly();
+    }
+}
+
+/// <summary>The work-admission result for one Event Horizon bucket.</summary>
+/// <param name="Bucket">The bucket whose cadence and validity were checked.</param>
+/// <param name="RefreshTicket">A ticket and member snapshot when preparation is due; otherwise null.</param>
+/// <param name="Members">Stable member IDs to prepare; empty when no refresh was admitted.</param>
+/// <param name="CanReuseCachedRepresentation">Whether valid cached output was explicitly reused.</param>
+public sealed record EventHorizonBucketWorkAdmission(
+    EventHorizonBucket Bucket,
+    BucketRefreshTicket? RefreshTicket,
+    IReadOnlyList<string> Members,
+    bool CanReuseCachedRepresentation)
+{
+    /// <summary>Gets whether this admission requires host preparation.</summary>
+    public bool RefreshRequired => RefreshTicket.HasValue;
+
+    /// <summary>
+    /// Gets whether the bucket became invalid between its cadence check and reuse attempt.
+    /// The host should retry admission rather than treating this result as reusable.
+    /// </summary>
+    public bool RequiresRetry => !RefreshRequired && !CanReuseCachedRepresentation;
+}
