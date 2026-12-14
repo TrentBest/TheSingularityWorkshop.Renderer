@@ -107,7 +107,7 @@ public sealed class EventHorizonBucketMembershipIndex
         lock (_gate)
         {
             return _membersByBucket.TryGetValue(bucket, out var members)
-                ? members.ToArray()
+                ? Array.AsReadOnly(members.ToArray())
                 : Array.Empty<string>();
         }
     }
