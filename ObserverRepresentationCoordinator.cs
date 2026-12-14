@@ -136,6 +136,21 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
                 _ =>
                     _policy.Select(distance)
             };
+            if (!decision.MinimumRepresentationSatisfied)
+            {
+                // A rejected correctness floor is a policy outcome, not a bucket evaluation.
+                // Resolve the relevant bucket for diagnostics, but do not mutate its revisions,
+                // invalidation state, cadence counters, refresh generation, or FSM state.
+                var rejectedBucket = SelectBucket(decision.Horizon, bucketName);
+                var currentRepresentation = _machinesByBucket[rejectedBucket].CurrentRepresentation;
+                return new ObserverRepresentationEvaluation(
+                    decision,
+                    currentRepresentation,
+                    rejectedBucket,
+                    RefreshTicket: null,
+                    CanReuseCachedRepresentation: false);
+            }
+
             return EvaluateDecision(decision, sourceRevision, observerRevision, now, bucketName);
         }
     }
@@ -236,6 +251,12 @@ public sealed record ObserverRepresentationEvaluation(
     BucketRefreshTicket? RefreshTicket,
     bool CanReuseCachedRepresentation)
 {
+    /// <summary>
+    /// Gets whether the configured policy can satisfy the caller's requested representation floor.
+    /// A false value is an explicit no-feasible outcome; no bucket or FSM work was performed.
+    /// </summary>
+    public bool IsFeasible => Decision.MinimumRepresentationSatisfied;
+
     /// <summary>Gets whether the host must prepare replacement output for this evaluation.</summary>
     public bool RefreshRequired => RefreshTicket.HasValue;
 }
