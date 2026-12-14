@@ -56,6 +56,12 @@ Renderer now also exposes `ObserverRepresentationPolicy.SelectHorizonSquaredDist
 
 This is an algorithmic/API property, not yet a measured speedup or a claim that upstream entity traversal has been eliminated. The benchmark laboratory must compare the squared-distance gate with `Select`, record allocations and throughput across 4–256 horizons, and then measure the larger event-driven path. The expanded benchmark suite will determine whether selection, traversal, scheduler overhead, or representation work becomes the dominant cost as population grows.
 
+### Bucket-level admission before member traversal
+
+Renderer now also provides `EventHorizonBucketWorkScheduler.Admit`. Given the buckets for one selected horizon and visual domain, it checks each bucket's cadence/validity once. Valid not-due buckets record explicit cache reuse and return no member snapshot; only due buckets receive refresh tickets and enumerate their stable member IDs. A membership change invalidates the ticket, so a stale snapshot cannot be accepted as current output.
+
+The next benchmark must compare this admission path with an always-enumerate baseline across bucket counts, members per bucket, dirty-bucket ratios, and event rates. Record bucket checks, member IDs materialized, allocations, bytes copied, refresh attempts, reuse counts, and elapsed time. Include concurrent membership changes and stale-ticket rejection in correctness traces. This API avoids member enumeration for not-due buckets when the host has already reached the relevant bucket set; it does not remove the cost of discovering that set or prove an end-to-end speedup.
+
 ## Mathematical interpretation
 
 For lateral observer movement:
