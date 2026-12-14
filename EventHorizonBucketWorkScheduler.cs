@@ -5,14 +5,14 @@ namespace TheSingularityWorkshop.Renderer;
 /// </summary>
 /// <remarks>
 /// Hosts call this once for the buckets belonging to one selected horizon and visual domain.
-/// Each bucket performs one cadence/validity check. A valid, not-due bucket reports cache reuse
-/// without exposing or enumerating its members. Only buckets that issue a refresh ticket produce
-/// a deterministic membership snapshot for preparation.
+/// The caller supplies reusable input and output buffers. Each bucket performs one cadence/validity
+/// check. A valid, not-due bucket reports cache reuse without enumerating or copying its members.
+/// Only buckets that issue a refresh ticket produce a membership snapshot for preparation.
 ///
 /// This avoids repeating per-member policy and preparation decisions merely to discover that a
 /// cohort is not due. It does not eliminate the host's cost of discovering the relevant buckets,
-/// maintain spatial membership, or decide which source events invalidate a bucket. Membership
-/// changes invalidate the bucket and make any in-flight ticket stale.
+/// maintain spatial membership, or decide which source events invalidate a bucket. Supply each
+/// bucket at most once per pass. Membership changes invalidate the bucket and make in-flight tickets stale.
 /// </remarks>
 public sealed class EventHorizonBucketWorkScheduler
 {
@@ -23,23 +23,24 @@ public sealed class EventHorizonBucketWorkScheduler
     /// <param name="buckets">The visual-domain buckets belonging to that horizon.</param>
     /// <param name="membership">The stable member-to-bucket index for this visual domain.</param>
     /// <param name="now">Deterministic time used for cadence evaluation.</param>
-    /// <returns>One admission result per supplied bucket, in input order.</returns>
-    public IReadOnlyList<EventHorizonBucketWorkAdmission> Admit(
+    /// <param name="destination">Caller-owned reusable result buffer, with at least one slot per bucket.</param>
+    /// <returns>The number of populated result slots, equal to the number of supplied buckets.</returns>
+    public int Admit(
         EventHorizon horizon,
-        IEnumerable<EventHorizonBucket> buckets,
+        ReadOnlySpan<EventHorizonBucket> buckets,
         EventHorizonBucketMembershipIndex membership,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Span<EventHorizonBucketWorkAdmission> destination)
     {
         ArgumentNullException.ThrowIfNull(horizon);
-        ArgumentNullException.ThrowIfNull(buckets);
         ArgumentNullException.ThrowIfNull(membership);
+        if (destination.Length < buckets.Length)
+            throw new ArgumentException("The destination must have at least one slot per bucket.", nameof(destination));
 
-        var results = new List<EventHorizonBucketWorkAdmission>();
-        var seen = new HashSet<EventHorizonBucket>();
-
-        foreach (var bucket in buckets)
+        for (var i = 0; i < buckets.Length; i++)
         {
-            ArgumentNullException.ThrowIfNull(bucket);
+            var bucket = buckets[i] ??
+                throw new ArgumentException($"Bucket at index {i} is null.", nameof(buckets));
             if (!ReferenceEquals(bucket.Horizon, horizon))
             {
                 throw new ArgumentException(
@@ -47,31 +48,28 @@ public sealed class EventHorizonBucketWorkScheduler
                     nameof(buckets));
             }
 
-            if (!seen.Add(bucket))
-                throw new ArgumentException("A bucket may be admitted only once per horizon pass.", nameof(buckets));
-
             if (bucket.TryBeginRefresh(now, out var ticket))
             {
                 // The membership snapshot is intentionally taken only after the bucket admits
                 // work. A concurrent membership change dirties the bucket and invalidates ticket.
                 var members = membership.GetMembers(bucket);
-                results.Add(new EventHorizonBucketWorkAdmission(
+                destination[i] = new EventHorizonBucketWorkAdmission(
                     bucket,
                     ticket,
                     Array.AsReadOnly(members.ToArray()),
-                    CanReuseCachedRepresentation: false));
+                    CanReuseCachedRepresentation: false);
                 continue;
             }
 
             var canReuse = bucket.TryRecordReuse();
-            results.Add(new EventHorizonBucketWorkAdmission(
+            destination[i] = new EventHorizonBucketWorkAdmission(
                 bucket,
                 RefreshTicket: null,
                 Members: Array.Empty<string>(),
-                CanReuseCachedRepresentation: canReuse));
+                CanReuseCachedRepresentation: canReuse);
         }
 
-        return results.AsReadOnly();
+        return buckets.Length;
     }
 }
 
@@ -80,7 +78,7 @@ public sealed class EventHorizonBucketWorkScheduler
 /// <param name="RefreshTicket">A ticket and member snapshot when preparation is due; otherwise null.</param>
 /// <param name="Members">Stable member IDs to prepare; empty when no refresh was admitted.</param>
 /// <param name="CanReuseCachedRepresentation">Whether valid cached output was explicitly reused.</param>
-public sealed record EventHorizonBucketWorkAdmission(
+public readonly record struct EventHorizonBucketWorkAdmission(
     EventHorizonBucket Bucket,
     BucketRefreshTicket? RefreshTicket,
     IReadOnlyList<string> Members,
