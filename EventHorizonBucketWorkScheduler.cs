@@ -56,7 +56,7 @@ public sealed class EventHorizonBucketWorkScheduler
                 destination[i] = new EventHorizonBucketWorkAdmission(
                     bucket,
                     ticket,
-                    Array.AsReadOnly(members.ToArray()),
+                    members,
                     CanReuseCachedRepresentation: false);
                 continue;
             }
