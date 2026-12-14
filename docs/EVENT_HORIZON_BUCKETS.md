@@ -92,17 +92,16 @@ This coordinator evaluates policy and bucket state; it does not build images or 
 `EventHorizonBucketWorkScheduler` adds a deliberately small host-facing admission pass. The host supplies the buckets for one already-selected horizon and one visual domain. The scheduler performs one cadence/validity check per bucket. If a bucket is not due and its cached output is still valid, it records reuse and returns an empty member list. It snapshots stable member IDs only for buckets that actually receive a refresh ticket.
 
 ```csharp
-var admissions = new EventHorizonBucketWorkScheduler().Admit(
-    farHorizon,
-    [farGeometry, farMotion, farPopulation],
-    populationMembership,
-    now);
+var buckets = new[] { farGeometry, farMotion, farPopulation };
+var admissions = new EventHorizonBucketWorkAdmission[buckets.Length];
+var count = new EventHorizonBucketWorkScheduler().Admit(
+    farHorizon, buckets, populationMembership, now, admissions);
 
-foreach (var admission in admissions)
+for (var i = 0; i < count; i++)
 {
+    var admission = admissions[i];
     if (admission.CanReuseCachedRepresentation)
         continue;
-
     if (admission.RequiresRetry)
         continue; // invalidated between the due check and reuse check
 
