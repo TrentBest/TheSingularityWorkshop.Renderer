@@ -16,11 +16,13 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         membership.Add("cohort:1", bucket);
         membership.Add("cohort:2", bucket);
         Complete(bucket, Epoch);
+        var output = new EventHorizonBucketWorkAdmission[1];
 
-        var result = new EventHorizonBucketWorkScheduler()
-            .Admit(horizon, [bucket], membership, Epoch.AddMilliseconds(100));
+        var count = new EventHorizonBucketWorkScheduler()
+            .Admit(horizon, [bucket], membership, Epoch.AddMilliseconds(100), output);
 
-        var admission = Assert.Single(result);
+        Assert.Equal(1, count);
+        var admission = output[0];
         Assert.False(admission.RefreshRequired);
         Assert.True(admission.CanReuseCachedRepresentation);
         Assert.False(admission.RequiresRetry);
@@ -42,12 +44,15 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         Complete(geometry, Epoch);
         Complete(motion, Epoch);
         geometry.MarkDirty(BucketDirtyReason.ResourceChanged);
+        var buckets = new[] { geometry, motion };
+        var output = new EventHorizonBucketWorkAdmission[buckets.Length];
 
-        var admissions = new EventHorizonBucketWorkScheduler()
-            .Admit(horizon, [geometry, motion], membership, Epoch.AddMilliseconds(10));
+        var count = new EventHorizonBucketWorkScheduler()
+            .Admit(horizon, buckets, membership, Epoch.AddMilliseconds(10), output);
 
-        var geometryAdmission = admissions[0];
-        var motionAdmission = admissions[1];
+        Assert.Equal(2, count);
+        var geometryAdmission = output[0];
+        var motionAdmission = output[1];
         Assert.True(geometryAdmission.RefreshRequired);
         Assert.Equal(new[] { "tree:1", "tree:2" }, geometryAdmission.Members);
         Assert.False(geometryAdmission.CanReuseCachedRepresentation);
@@ -65,9 +70,11 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         var bucket = new EventHorizonBucket("Population", horizon, 1);
         var membership = new EventHorizonBucketMembershipIndex();
         membership.Add("cohort:1", bucket);
+        var output = new EventHorizonBucketWorkAdmission[1];
 
-        var admission = Assert.Single(new EventHorizonBucketWorkScheduler()
-            .Admit(horizon, [bucket], membership, Epoch));
+        Assert.Equal(1, new EventHorizonBucketWorkScheduler()
+            .Admit(horizon, [bucket], membership, Epoch, output));
+        var admission = output[0];
         var ticket = Assert.IsType<BucketRefreshTicket>(admission.RefreshTicket);
 
         membership.Add("cohort:2", bucket);
@@ -78,7 +85,7 @@ public sealed class EventHorizonBucketWorkSchedulerTests
     }
 
     [Fact]
-    public void RejectsBucketsFromAnotherHorizonAndDuplicateBuckets()
+    public void RequiresCallerOwnedOutputCapacityAndMatchingHorizon()
     {
         var horizon = new EventHorizon("Near", 100, 30);
         var other = new EventHorizon("Far", 10_000, 1);
@@ -86,11 +93,31 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         var otherBucket = new EventHorizonBucket("Population", other, 1);
         var membership = new EventHorizonBucketMembershipIndex();
         var scheduler = new EventHorizonBucketWorkScheduler();
+        var tooSmall = Array.Empty<EventHorizonBucketWorkAdmission>();
+        var output = new EventHorizonBucketWorkAdmission[2];
 
         Assert.Throws<ArgumentException>(() =>
-            scheduler.Admit(horizon, [bucket, otherBucket], membership, Epoch));
+            scheduler.Admit(horizon, new[] { bucket }, membership, Epoch, tooSmall));
         Assert.Throws<ArgumentException>(() =>
-            scheduler.Admit(horizon, [bucket, bucket], membership, Epoch));
+            scheduler.Admit(horizon, new[] { bucket, otherBucket }, membership, Epoch, output));
+    }
+
+    [Fact]
+    public void ReusesCallerOutputBufferAcrossAdmissions()
+    {
+        var horizon = new EventHorizon("Far", 10_000, 1);
+        var bucket = new EventHorizonBucket("Population", horizon, 1);
+        var membership = new EventHorizonBucketMembershipIndex();
+        Complete(bucket, Epoch);
+        var output = new EventHorizonBucketWorkAdmission[1];
+        var scheduler = new EventHorizonBucketWorkScheduler();
+
+        scheduler.Admit(horizon, [bucket], membership, Epoch.AddMilliseconds(1), output);
+        Assert.True(output[0].CanReuseCachedRepresentation);
+
+        bucket.MarkDirty(BucketDirtyReason.SourceChanged);
+        scheduler.Admit(horizon, [bucket], membership, Epoch.AddMilliseconds(2), output);
+        Assert.True(output[0].RefreshRequired);
     }
 
     private static void Complete(EventHorizonBucket bucket, DateTimeOffset now)
