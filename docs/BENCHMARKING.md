@@ -48,11 +48,13 @@ It does **not** establish that the complete Renderer is faster than Nanite, Unre
 
 It establishes a calibration point for the next experiments.
 
-### Known optimization target
+### Known optimization targets
 
-`SelectEventHorizon` currently reports a 64-byte allocation in the benchmark. That allocation is now a concrete optimization target rather than an assumption.
+`SelectEventHorizon` currently reports a 64-byte allocation in the benchmark. That allocation remains a concrete optimization target rather than an assumption.
 
-The expanded benchmark suite will determine whether selection, traversal, scheduler overhead, or representation work becomes the dominant cost as population grows.
+Renderer now also exposes `ObserverRepresentationPolicy.SelectHorizonSquaredDistance`: it compares a caller-supplied squared displacement against precomputed squared horizon boundaries using lower-bound binary search. The gate returns only the selected horizon, avoiding a square root, decision-object construction, and per-query allocation. A host can retain the selected horizon and defer full representation/coordinator work until a horizon transition, relevant invalidation, domain event, or that horizon's cadence makes it due.
+
+This is an algorithmic/API property, not yet a measured speedup or a claim that upstream entity traversal has been eliminated. The benchmark laboratory must compare the squared-distance gate with `Select`, record allocations and throughput across 4–256 horizons, and then measure the larger event-driven path. The expanded benchmark suite will determine whether selection, traversal, scheduler overhead, or representation work becomes the dominant cost as population grows.
 
 ## Mathematical interpretation
 
@@ -93,7 +95,7 @@ No benchmark result should be presented as a universal hardware claim.
 The most important next measurements are:
 
 1. complete population scaling
-2. Event Horizon selection cost versus horizon count
+2. Event Horizon selection cost versus horizon count, including squared-distance admission versus full decision selection
 3. Renderer FSM scheduling cost versus population
 4. promotion/demotion and cohort migration
 5. deterministic procedural reconstruction
