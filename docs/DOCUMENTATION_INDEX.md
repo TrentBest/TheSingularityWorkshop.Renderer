@@ -62,6 +62,7 @@ The Light Foundry includes two Renderer-owned tutorial chapters with stable rout
 
 - [Living Event Horizons](../site/tutorials/event-horizons.html) — FSM_API-driven representation-state snapshots and SVG construction.
 - [Renderer Composition](../site/tutorials/composition.html) — observer selection, Event Horizon buckets, dependency-aware refresh, and the neutral RenderFrame handoff.
+- [Computational Horizons](../site/tutorials/computational-horizons.html) — squared-distance admission, bucket-level cadence/reuse, immutable cohort snapshots, and the limits of the current performance evidence.
 
 The Pages build validates both chapters and their referenced exhibits. A successful artifact build is not a deployment; use the repository's explicit manual deployment gate.
 
