@@ -87,6 +87,36 @@ When a horizon contains exactly one bucket, `bucketName` may be omitted for comp
 
 This coordinator evaluates policy and bucket state; it does not build images or schedule GPU work. The returned ticket identifies only the selected bucket's refresh attempt. The host/Visualize adapter owns the produced image or other resource and reports completion only after the replacement is ready.
 
+## Bucket-level work admission before member traversal
+
+`EventHorizonBucketWorkScheduler` adds a deliberately small host-facing admission pass. The host supplies the buckets for one already-selected horizon and one visual domain. The scheduler performs one cadence/validity check per bucket. If a bucket is not due and its cached output is still valid, it records reuse and returns an empty member list. It snapshots stable member IDs only for buckets that actually receive a refresh ticket.
+
+```csharp
+var admissions = new EventHorizonBucketWorkScheduler().Admit(
+    farHorizon,
+    [farGeometry, farMotion, farPopulation],
+    populationMembership,
+    now);
+
+foreach (var admission in admissions)
+{
+    if (admission.CanReuseCachedRepresentation)
+        continue;
+
+    if (admission.RequiresRetry)
+        continue; // invalidated between the due check and reuse check
+
+    // Only due buckets expose their stable member snapshot.
+    Prepare(admission.Bucket, admission.Members, admission.RefreshTicket!.Value);
+}
+```
+
+This is the next level after the squared-distance horizon gate: classify cheaply, retain the horizon, check each domain bucket, and enumerate a cohort only when its own cadence or invalidation admits work. A not-due distant population does not incur a member-list copy or per-member preparation decision in this pass. Buckets remain independent; one dirty geometry bucket does not force motion or population work.
+
+The admission is a snapshot, not a lock held across preparation. If membership changes after a ticket is issued or while the member snapshot is being captured, the membership index invalidates the bucket generation and `TryCompleteRefresh` rejects the stale ticket. The host must retry from current membership. `RequiresRetry` covers the narrower race where invalidation lands between the cadence check and the cache-reuse check.
+
+The scheduler still enumerates the supplied bucket collection, does not maintain a spatial index, and does not discover which source events matter. The host must already know the relevant horizon/domain buckets. This is a deterministic work-admission primitive, not proof of population-scale speedup; benchmark bucket checks, member snapshots, allocations, and preparation work against an always-enumerate baseline.
+
 ## Validity, cadence, and safe refresh
 
 Each bucket owns its cadence, dirty reasons, source revision, cache validity, and refresh history. A due refresh does not itself invalidate a valid representation.
