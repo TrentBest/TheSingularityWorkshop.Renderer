@@ -61,13 +61,14 @@ These are baseline statements to preserve and verify against implementation and 
 ## Priority 2 — Complete Event Horizon buckets, cadence, and invalidation
 
 - [x] Implement stable per-domain bucket membership, member transfer, and invalidation of affected buckets; `docs/EVENT_HORIZON_BUCKETS.md` documents the current model and regression scenario.
+- [x] Add a stateless bucket-level work-admission pass: check each supplied bucket once, record valid cache reuse without enumerating members, and snapshot members only for due refresh tickets. Membership changes invalidate an in-flight ticket; the host owns retries and preparation. This is admission before member traversal, not a spatial index or population-scale scheduler.
 - [ ] Specify and verify how processing cohorts map to FSM_API definitions and processing groups without introducing a competing Renderer scheduler.
 - [ ] Address the documented heterogeneity constraint: instances sharing one FSM definition share definition/bucket scheduling characteristics. Determine the cleanest FSM_API-supported lane/cadence model before designing a Renderer-side workaround.
 - [x] Model selection changes, source revisions, cache invalidation, refresh due/not-due, and valid cached reuse as separate conditions.
 - [x] Connect distance-based policy to FSM-backed representation state and the selected horizon bucket's refresh ticket/reuse decision through `ObserverRepresentationCoordinator`. It returns work decisions but leaves actual output generation and ticket completion to the host.
 - [x] Implement dependency invalidation, refresh tickets, explicit reuse counters, and safe representation handoff in the bucket model; retain end-to-end integration verification as a separate task.
 - [x] Prove independent observer-projection and obstruction-set source revisions fan into a visibility bucket, invalidate its transitive geometry output, reject stale visibility refreshes, and leave unrelated simulation reusable through the existing dependency graph. This is cache-policy evidence, not production occlusion or render-path integration.
-- [ ] Prove that a new display frame does not automatically force every horizon to recompute in a connected observer-to-presentation workload.
+- [ ] Prove that a new display frame does not automatically force every horizon to recompute in a connected observer-to-presentation workload. The new bucket admission primitive proves the deterministic bucket/member gate in isolation; connected host scheduling remains open.
 - [ ] Test event-triggered refresh alongside cadence-triggered refresh in the integrated FSM path.
 - [ ] Measure scheduler and bucket-transfer costs independently from representation work.
 
