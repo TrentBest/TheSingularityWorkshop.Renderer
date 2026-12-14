@@ -165,3 +165,8 @@ The `RetailConsumerFrameContractTests` suite now contains two deliberately separ
 Together these are deterministic Renderer-side proofs of frame provenance and observer-distance selection. They remain synthetic: no live SingularityCo projection or observer feed is connected, the retail frame is not yet assembled by a consumer adapter from those policy results, and Visualize has not rendered the frames. Host composition, browser input, resource lifetime, and backend manifestation remain separate proof obligations.
 
 The supported ownership chain remains: SingularityCo projects retail facts; Renderer selects representation and emits `RenderFrame`; Visualize resolves resources and manifests the scene; the host/GUI owns camera controls, pointer hit-testing, and player intent; StoryBuilder owns the visitor journey.
+
+
+## Observer-to-frame bucket provenance — design gate
+
+The detailed proposal is now recorded in [Observer-to-frame bucket provenance contract](OBSERVER_FRAME_BUCKET_CONTRACT.md). It defines a companion immutable batch around one shared `RenderFrame`, with stable observer/horizon/bucket identities, separate source/observer/membership revisions, explicit refresh/reuse/invalidation/pending disposition, and frame-local command association. It is deliberately a design proposal, not an implemented API. The acceptance tests and policy-composition gate must pass before public types or constructors are added. This keeps the current frame guarantee honest while giving Visualize a concrete consumer contract and StoryBuilder a truthful exhibit target.
