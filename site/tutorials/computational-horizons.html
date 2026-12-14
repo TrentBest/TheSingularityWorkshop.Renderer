@@ -27,15 +27,15 @@
 // Re-enter full policy / bucket work only when an event,
 // invalidation, horizon transition, or cadence requires it.</code></pre>
 <p>That API does not magically remove upstream world traversal, nor does it establish a speedup by itself. The next benchmark must compare allocations and throughput against full decision selection across horizon counts, then measure the larger event-driven workload.</p>
-<h2>Do not open every cohort manifest</h2><p>The next gate happens after horizon selection. The host checks the relevant domain buckets first. A valid bucket whose cadence has not elapsed can reuse its representation without copying or walking its member list. Only a bucket that receives a refresh ticket exposes its stable member snapshot to preparation.</p>
-<pre class="code"><code>var admissions = new EventHorizonBucketWorkScheduler().Admit(
-    farHorizon,
-    [farGeometry, farMotion, farPopulation],
-    populationMembership,
-    now);
+<h2>Do not open every cohort manifest</h2><p>The next gate happens after horizon selection. The host checks the relevant domain buckets first. A valid bucket whose cadence has not elapsed can reuse its representation without copying or walking its member list. The host reuses caller-owned input/output buffers; the not-due pass allocates no result collection or per-bucket result object. Only a bucket that receives a refresh ticket exposes its stable member snapshot to preparation.</p>
+<pre class="code"><code>var buckets = new[] { farGeometry, farMotion, farPopulation };
+var admissions = new EventHorizonBucketWorkAdmission[buckets.Length];
+var count = new EventHorizonBucketWorkScheduler().Admit(
+    farHorizon, buckets, populationMembership, now, admissions);
 
-foreach (var admission in admissions)
+for (var i = 0; i < count; i++)
 {
+    var admission = admissions[i];
     if (admission.CanReuseCachedRepresentation) continue;
     if (admission.RequiresRetry) continue;
     Prepare(admission.Bucket, admission.Members, admission.RefreshTicket!.Value);
