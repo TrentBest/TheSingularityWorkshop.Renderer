@@ -75,6 +75,43 @@ public sealed class EventHorizonBucketMembershipIndexTests
     }
 
     [Fact]
+    public void MovingMemberRejectsBothInFlightMembershipGenerationsButLeavesUnrelatedWorkPublishable()
+    {
+        var near = Bucket("Zombies", "Near", 30);
+        var far = Bucket("Zombies", "Far", 1);
+        var environment = Bucket("Environment", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("cohort:9", near);
+        Complete(near);
+        Complete(far);
+        Complete(environment);
+
+        // Start replacement work for both affected buckets and cadence-due work for
+        // an unrelated bucket. The move must invalidate both membership generations.
+        near.MarkDirty(BucketDirtyReason.Explicit);
+        far.MarkDirty(BucketDirtyReason.Explicit);
+        var refreshAt = Epoch.AddSeconds(1);
+        Assert.True(near.TryBeginRefresh(refreshAt, out var nearTicket));
+        Assert.True(far.TryBeginRefresh(refreshAt, out var farTicket));
+        Assert.True(environment.TryBeginRefresh(refreshAt, out var environmentTicket));
+
+        Assert.True(index.Move("cohort:9", far));
+
+        Assert.False(near.TryCompleteRefresh(nearTicket, refreshAt.AddMilliseconds(1)));
+        Assert.False(far.TryCompleteRefresh(farTicket, refreshAt.AddMilliseconds(1)));
+        Assert.True(environment.TryCompleteRefresh(environmentTicket, refreshAt.AddMilliseconds(1)));
+
+        Assert.False(near.HasValidRepresentation);
+        Assert.False(far.HasValidRepresentation);
+        Assert.True(environment.HasValidRepresentation);
+        Assert.Equal(1, near.Metrics.RejectedRefreshes);
+        Assert.Equal(1, far.Metrics.RejectedRefreshes);
+        Assert.Equal(1, environment.Metrics.AcceptedRefreshes);
+        Assert.Empty(index.GetMembers(near));
+        Assert.Equal(new[] { "cohort:9" }, index.GetMembers(far));
+    }
+
+    [Fact]
     public void UnknownOrSameBucketMoveDoesNotMutateMembership()
     {
         var bucket = Bucket("Motion", "Near", 30);
