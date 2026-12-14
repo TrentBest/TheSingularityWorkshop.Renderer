@@ -172,7 +172,8 @@ jobs:
               ],
               "tutorials/computational-horizons.html": [
                   "The horizon is a", "Squared-distance gate", "SelectHorizonSquaredDistance",
-                  "establish a speedup by itself", "prefers-reduced-motion"
+                  "Do not open every cohort manifest", "EventHorizonBucketWorkScheduler",
+                  "always-enumerate baseline", "establish a speedup by itself", "prefers-reduced-motion"
               ],
               "tutorials/multi-observer.html": [
                   "The Observer's", "1,488", "5,400", "72%", "deterministic fixture",
