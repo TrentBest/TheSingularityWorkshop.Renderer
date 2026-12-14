@@ -135,6 +135,23 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Throws<ArgumentNullException>(() => index.Add("tree:1", null!));
     }
 
+    [Fact]
+    public void MemberSnapshotsAreReadOnlyAndRemainStableAfterMembershipChanges()
+    {
+        var bucket = Bucket("Population", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("cohort:1", bucket);
+
+        var snapshot = index.GetMembers(bucket);
+        index.Add("cohort:2", bucket);
+
+        Assert.Equal(new[] { "cohort:1" }, snapshot);
+        var readOnlyList = Assert.IsAssignableFrom<IList<string>>(snapshot);
+        Assert.True(readOnlyList.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => readOnlyList[0] = "cohort:mutated");
+        Assert.Equal(new[] { "cohort:1", "cohort:2" }, index.GetMembers(bucket));
+    }
+
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
         new(name, new EventHorizon(horizon, 100, frequency), frequency);
 
