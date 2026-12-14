@@ -8,7 +8,8 @@ public sealed class ObserverRepresentationPolicyTests
     [InlineData(0, "Interactive")]
     [InlineData(1, "Interactive")]
     [InlineData(1.01, "Near")]
-    [InlineData(25, "Distant")]
+    [InlineData(25, "Near")]
+    [InlineData(225, "Distant")]
     [InlineData(10_000, "Semantic")]
     public void SelectHorizonSquaredDistance_UsesPrecomputedSquaredBoundaries(double distanceSquared, string expectedHorizon)
     {
