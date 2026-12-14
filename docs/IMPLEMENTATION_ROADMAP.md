@@ -61,7 +61,7 @@ These are baseline statements to preserve and verify against implementation and 
 ## Priority 2 — Complete Event Horizon buckets, cadence, and invalidation
 
 - [x] Implement stable per-domain bucket membership, member transfer, and invalidation of affected buckets; `docs/EVENT_HORIZON_BUCKETS.md` documents the current model and regression scenario.
-- [x] Add a stateless bucket-level work-admission pass: check each supplied bucket once, record valid cache reuse without enumerating members, and snapshot members only for due refresh tickets. Membership changes invalidate an in-flight ticket; the host owns retries and preparation. This is admission before member traversal, not a spatial index or population-scale scheduler.
+- [x] Add a caller-buffered bucket-level work-admission pass: check each supplied bucket once, record valid cache reuse without enumerating members or allocating result objects, and snapshot members only for due refresh tickets. Membership changes invalidate an in-flight ticket; the host owns retries and preparation. This is admission before member traversal, not a spatial index or population-scale scheduler.
 - [ ] Specify and verify how processing cohorts map to FSM_API definitions and processing groups without introducing a competing Renderer scheduler.
 - [ ] Address the documented heterogeneity constraint: instances sharing one FSM definition share definition/bucket scheduling characteristics. Determine the cleanest FSM_API-supported lane/cadence model before designing a Renderer-side workaround.
 - [x] Model selection changes, source revisions, cache invalidation, refresh due/not-due, and valid cached reuse as separate conditions.
