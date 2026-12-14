@@ -5,6 +5,43 @@ namespace TheSingularityWorkshop.Renderer.Tests;
 public sealed class ObserverRepresentationPolicyTests
 {
     [Theory]
+    [InlineData(0, "Interactive")]
+    [InlineData(1, "Interactive")]
+    [InlineData(1.01, "Near")]
+    [InlineData(25, "Distant")]
+    [InlineData(10_000, "Semantic")]
+    public void SelectHorizonSquaredDistance_UsesPrecomputedSquaredBoundaries(double distanceSquared, string expectedHorizon)
+    {
+        var selected = CreatePolicy().SelectHorizonSquaredDistance(distanceSquared);
+
+        Assert.Equal(expectedHorizon, selected.Name);
+    }
+
+    [Fact]
+    public void SelectHorizonSquaredDistance_PreservesFirstMatchForDuplicateBoundaries()
+    {
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(new EventHorizon("First", 10, 8), RepresentationTarget.Near),
+            new RepresentationHorizonRule(new EventHorizon("Second", 10, 4), RepresentationTarget.Distant),
+            new RepresentationHorizonRule(new EventHorizon("Last", 20, 1), RepresentationTarget.Semantic)
+        ]);
+
+        Assert.Equal("First", policy.SelectHorizonSquaredDistance(100).Name);
+        Assert.Equal("Last", policy.SelectHorizonSquaredDistance(100.01).Name);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void SelectHorizonSquaredDistance_RejectsInvalidInput(double distanceSquared)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CreatePolicy().SelectHorizonSquaredDistance(distanceSquared));
+    }
+
+    [Theory]
     [InlineData(0.5, "Interactive", RepresentationTarget.Interactive, 10)]
     [InlineData(1.0, "Interactive", RepresentationTarget.Interactive, 10)]
     [InlineData(2.5, "Near", RepresentationTarget.Near, 8)]
