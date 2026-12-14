@@ -289,4 +289,22 @@ public sealed class DeterministicRepresentationPolicyTests
         Assert.Equal("phenomenon/ash-cloud-2", decision.SourceId);
     }
 
+    [Fact]
+    public void Select_RejectsDuplicateCandidateIdentifiersBeforeRanking()
+    {
+        var candidates = new[]
+        {
+            new RepresentationCandidate("duplicate", Profile(RepresentationDetailLevel.Reduced), Cost(1, 128)),
+            new RepresentationCandidate("duplicate", Profile(RepresentationDetailLevel.Full), Cost(1, 128))
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new DeterministicRepresentationPolicy().Select(
+                Observation(), Profile(RepresentationDetailLevel.Summary), Budget(), candidates));
+
+        Assert.Contains("identifiers must be unique", exception.Message);
+        Assert.Equal("candidates", exception.ParamName);
+    }
+
+
 }

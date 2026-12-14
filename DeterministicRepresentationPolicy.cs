@@ -204,7 +204,6 @@ public sealed record RepresentationObservation
 }
 
 /// <summary>Observer classes supported by the initial CPU policy proof.</summary>
-/// <summary>Observer classes supported by the initial CPU policy proof.</summary>
 public enum RepresentationObserverKind
 {
     /// <summary>First-person human observer.</summary>
@@ -274,6 +273,14 @@ public sealed class DeterministicRepresentationPolicy
         ArgumentNullException.ThrowIfNull(minimum);
         ArgumentNullException.ThrowIfNull(budget);
         ArgumentNullException.ThrowIfNull(candidates);
+
+        var candidateIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var candidate in candidates)
+        {
+            ArgumentNullException.ThrowIfNull(candidate);
+            if (!candidateIds.Add(candidate.Id))
+                throw new ArgumentException($"Candidate identifiers must be unique; '{candidate.Id}' was supplied more than once.", nameof(candidates));
+        }
 
         var rejected = new List<string>();
         var feasible = new List<RepresentationCandidate>();
