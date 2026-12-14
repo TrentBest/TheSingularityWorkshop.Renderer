@@ -314,6 +314,7 @@ public sealed class DeterministicRepresentationPolicy
 
         var previousCandidateId = previousDecision is not null &&
             StringComparer.Ordinal.Equals(previousDecision.ObserverId, observation.ObserverId) &&
+            previousDecision.ObserverKind == observation.ObserverKind &&
             StringComparer.Ordinal.Equals(previousDecision.SourceId, observation.SourceId) &&
             previousDecision.HasSelection
                 ? previousDecision.Selected!.Id
