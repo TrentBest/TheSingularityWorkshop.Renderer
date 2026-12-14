@@ -90,7 +90,7 @@ public sealed class EventHorizonBucketMembershipIndexTests
         // an unrelated bucket. The move must invalidate both membership generations.
         near.MarkDirty(BucketDirtyReason.Explicit);
         far.MarkDirty(BucketDirtyReason.Explicit);
-        var refreshAt = Epoch.AddSeconds(1);
+        var refreshAt = Epoch.AddSeconds(2);
         Assert.True(near.TryBeginRefresh(refreshAt, out var nearTicket));
         Assert.True(far.TryBeginRefresh(refreshAt, out var farTicket));
         Assert.True(environment.TryBeginRefresh(refreshAt, out var environmentTicket));
