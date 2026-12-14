@@ -80,6 +80,7 @@ jobs:
                   {"id": "observer-lab", "title": "Change observer context", "classification": "explanatory-teaching-model"},
                   {"id": "work-lattice", "title": "Understand selective invalidation", "classification": "architecture-explainer"},
                   {"id": "proof-bench", "title": "Inspect generated CPU/SVG evidence", "classification": "source-backed-artifacts"},
+                  {"id": "admission", "title": "See the Event Horizon as a computational gate", "classification": "source-backed-architecture-explainer"},
                   {"id": "observatory", "title": "Resolve overlapping obstructions across sensor channels", "classification": "source-backed-cpu-proof"},
                   {"id": "passage", "title": "Continue to Visualize and the Workshop Archive", "classification": "navigation"}
               ],
@@ -97,7 +98,7 @@ jobs:
                 "replayAvailable": True
               },
               "interactionMode": "domain-specific-observatory",
-              "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider", "multi-obstruction Observatory passage"],
+              "controls": ["Next/Back buttons", "Skip / inspect proof", "scene navigation", "left/right arrow keys", "observer-distance teaching slider", "computational Event Horizon field note", "multi-obstruction Observatory passage"],
               "audio": {"enabled": False, "reason": "Silent experience; no audio asset or playback dependency"},
               "accessibility": {
                   "skip": "Direct scene navigation and immediate access to proof",
@@ -168,6 +169,10 @@ jobs:
                   "Renderer", "pulses are illustrative", "ObserverRepresentationPolicy.cs",
                   "EventHorizonBucketDependencyGraph.cs", "RenderFrame.cs",
                   "animateMotion", "@keyframes fade", "prefers-reduced-motion", "../assets/renderer-composition.svg"
+              ],
+              "tutorials/computational-horizons.html": [
+                  "The horizon is a", "Squared-distance gate", "SelectHorizonSquaredDistance",
+                  "not a measured speedup", "prefers-reduced-motion"
               ],
               "tutorials/multi-observer.html": [
                   "The Observer's", "1,488", "5,400", "72%", "deterministic fixture",
