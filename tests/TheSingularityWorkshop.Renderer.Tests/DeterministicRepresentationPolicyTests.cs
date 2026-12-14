@@ -290,6 +290,46 @@ public sealed class DeterministicRepresentationPolicyTests
     }
 
     [Fact]
+    public void Select_HysteresisDoesNotCarryAcrossObserverRoles()
+    {
+        var geometry = new RepresentationCandidate(
+            "geometry",
+            new RepresentationDimensionProfile(
+                RepresentationDetailLevel.Full, RepresentationDetailLevel.Omitted,
+                RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted, 0,
+                RepresentationResidency.ReconstructOnDemand, RepresentationDetailLevel.Omitted,
+                RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted),
+            Cost(1, 128));
+        var semantic = new RepresentationCandidate(
+            "semantic",
+            new RepresentationDimensionProfile(
+                RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted,
+                RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted, 0,
+                RepresentationResidency.ReconstructOnDemand, RepresentationDetailLevel.Omitted,
+                RepresentationDetailLevel.Full, RepresentationDetailLevel.Omitted),
+            Cost(1, 128));
+        var candidates = new[] { geometry, semantic };
+        var minimum = new RepresentationDimensionProfile(
+            RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted,
+            RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted, 0,
+            RepresentationResidency.ReconstructOnDemand, RepresentationDetailLevel.Omitted,
+            RepresentationDetailLevel.Omitted, RepresentationDetailLevel.Omitted);
+        var policy = new DeterministicRepresentationPolicy();
+        var camera = new RepresentationObservation(
+            "shared-observer", RepresentationObserverKind.Camera, "source", 1, 1, 1, 0.1);
+        var map = new RepresentationObservation(
+            "shared-observer", RepresentationObserverKind.AiMap, "source", 1, 0.1, 1, 1);
+
+        var previous = policy.Select(camera, minimum, Budget(), candidates);
+        Assert.Equal("geometry", previous.Selected!.Id);
+
+        var decision = policy.Select(map, minimum, Budget(), candidates, previous, double.MaxValue);
+
+        Assert.Equal("semantic", decision.Selected!.Id);
+        Assert.False(decision.HysteresisApplied);
+    }
+
+    [Fact]
     public void Select_RejectsDuplicateCandidateIdentifiersBeforeRanking()
     {
         var candidates = new[]
