@@ -279,6 +279,52 @@ public sealed class ObserverRepresentationCoordinatorTests
             new ObserverRepresentationCoordinator(policy, buckets, "duplicate-bucket-name-test"));
     }
 
+    [Fact]
+    public void Evaluate_RejectsUnachievableMinimumWithoutMutatingBucketOrFsm()
+    {
+        var horizon = new EventHorizon("Semantic", 100, 1);
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(horizon, RepresentationTarget.Semantic)
+        ]);
+        var bucket = new EventHorizonBucket("semantic", horizon, 1);
+        using var coordinator = new ObserverRepresentationCoordinator(
+            policy,
+            [bucket],
+            "unachievable-minimum-no-mutation");
+
+        var now = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        var initial = coordinator.Evaluate(10, sourceRevision: 1, observerRevision: 7, now);
+        Assert.True(initial.RefreshTicket.HasValue);
+        Assert.True(bucket.TryCompleteRefresh(initial.RefreshTicket!.Value, now));
+        Assert.Equal(RepresentationTarget.Semantic, coordinator.ActiveRepresentation);
+
+        var metricsBefore = bucket.Metrics;
+        var dirtyReasonsBefore = bucket.DirtyReasons;
+        var cachedRevisionBefore = bucket.CachedSourceRevision;
+        var activeBefore = coordinator.ActiveRepresentation;
+
+        var rejected = coordinator.Evaluate(
+            distance: 10,
+            sourceRevision: 2,
+            observerRevision: 8,
+            now: now.AddMilliseconds(10),
+            minimumRepresentation: RepresentationTarget.Interactive);
+
+        Assert.False(rejected.IsFeasible);
+        Assert.False(rejected.Decision.MinimumRepresentationSatisfied);
+        Assert.Null(rejected.RefreshTicket);
+        Assert.False(rejected.RefreshRequired);
+        Assert.False(rejected.CanReuseCachedRepresentation);
+        Assert.Same(bucket, rejected.Bucket);
+        Assert.Equal(activeBefore, rejected.ActiveRepresentation);
+        Assert.Equal(activeBefore, coordinator.ActiveRepresentation);
+        Assert.Equal(metricsBefore, bucket.Metrics);
+        Assert.Equal(dirtyReasonsBefore, bucket.DirtyReasons);
+        Assert.Equal(cachedRevisionBefore, bucket.CachedSourceRevision);
+        Assert.True(bucket.HasValidRepresentation);
+    }
+
     private static (ObserverRepresentationCoordinator Coordinator, EventHorizonBucket[] Buckets) CreateCoordinator(string contextName = "observer-coordinator-test")
     {
         var rules = new[]
