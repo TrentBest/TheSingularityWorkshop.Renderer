@@ -89,7 +89,7 @@ This coordinator evaluates policy and bucket state; it does not build images or 
 
 ## Bucket-level work admission before member traversal
 
-`EventHorizonBucketWorkScheduler` adds a deliberately small host-facing admission pass. The host supplies the buckets for one already-selected horizon and one visual domain. The scheduler performs one cadence/validity check per bucket. If a bucket is not due and its cached output is still valid, it records reuse and returns an empty member list. It snapshots stable member IDs only for buckets that actually receive a refresh ticket.
+`EventHorizonBucketWorkScheduler` adds a deliberately small host-facing admission pass. The host supplies the buckets for one already-selected horizon and one visual domain. The scheduler performs one cadence/validity check per bucket. If a bucket is not due and its cached output is still valid, it records reuse and returns an empty member list. It snapshots stable member IDs only for buckets that actually receive a refresh ticket. The returned snapshot is read-only and remains stable if live membership changes later; that later change invalidates the bucket generation and prevents the old ticket from publishing.
 
 ```csharp
 var buckets = new[] { farGeometry, farMotion, farPopulation };
