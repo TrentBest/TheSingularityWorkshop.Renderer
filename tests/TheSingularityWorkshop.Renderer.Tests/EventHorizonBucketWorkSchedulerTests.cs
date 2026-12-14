@@ -16,6 +16,7 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         membership.Add("cohort:1", bucket);
         membership.Add("cohort:2", bucket);
         Complete(bucket, Epoch);
+        var checksBeforeAdmission = bucket.Metrics.RefreshChecks;
         var output = new EventHorizonBucketWorkAdmission[1];
 
         var count = new EventHorizonBucketWorkScheduler()
@@ -27,7 +28,7 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         Assert.True(admission.CanReuseCachedRepresentation);
         Assert.False(admission.RequiresRetry);
         Assert.Empty(admission.Members);
-        Assert.Equal(1, bucket.Metrics.RefreshChecks);
+        Assert.Equal(checksBeforeAdmission + 1, bucket.Metrics.RefreshChecks);
         Assert.Equal(1, bucket.Metrics.ReuseCount);
     }
 
@@ -44,6 +45,8 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         Complete(geometry, Epoch);
         Complete(motion, Epoch);
         geometry.MarkDirty(BucketDirtyReason.ResourceChanged);
+        var geometryChecksBeforeAdmission = geometry.Metrics.RefreshChecks;
+        var motionChecksBeforeAdmission = motion.Metrics.RefreshChecks;
         var buckets = new[] { geometry, motion };
         var output = new EventHorizonBucketWorkAdmission[buckets.Length];
 
@@ -59,8 +62,8 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         Assert.False(motionAdmission.RefreshRequired);
         Assert.True(motionAdmission.CanReuseCachedRepresentation);
         Assert.Empty(motionAdmission.Members);
-        Assert.Equal(1, geometry.Metrics.RefreshChecks);
-        Assert.Equal(1, motion.Metrics.RefreshChecks);
+        Assert.Equal(geometryChecksBeforeAdmission + 1, geometry.Metrics.RefreshChecks);
+        Assert.Equal(motionChecksBeforeAdmission + 1, motion.Metrics.RefreshChecks);
     }
 
     [Fact]
