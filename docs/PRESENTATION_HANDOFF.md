@@ -59,6 +59,17 @@ The current public types make a deliberately narrower promise than the full hand
 
 That means an adapter cannot truthfully derive the missing presentation and lifecycle facts from the frame alone. It must receive those inputs from its owning host/producer, or the contract must be extended later after ownership and revision semantics are specified. Keep source-rectangle and destination mapping at the presentation boundary; do not add panel layout or backend state to Renderer just to make the handoff diagram appear complete.
 
+### Verified Visualize adapter status
+
+The current Visualize `development` implementation provides a separate `integrations/RendererAdapter` project, implementing `IVisualizerFrameAdapter<RenderFrame>`. Its `RendererFrameAdapter.Adapt` currently preserves view matrices and observer position, command order, geometry/material/instance resource mapping, transforms, index ranges, representation, and semantic entity identity. `AdaptWithProvenance` additionally preserves `SourceId`, numeric `SourceRevision`, and opaque `SourceRevisionId` in the adapter-owned `RendererVisualizerFrame` sidecar; callers that use only `Adapt` do not receive that provenance sidecar.
+
+Two Renderer fields do not currently cross this adapter:
+
+- **Draw-part identity:** Renderer `RenderDrawCommand.PartId` is not mapped, and Visualize `VisualizerDrawCommand` has no corresponding part identity. A multi-part entity therefore retains its entity ID but loses the stable per-part discriminator downstream.
+- **Retained image compositions:** `RenderFrame.ImageCompositions` are not mapped by `RendererFrameAdapter.Adapt` into the existing `VisualizerFrame.ImageCompositions` contract.
+
+The focused Visualize adapter tests verify the currently mapped command fields and provenance sidecar, but do not cover either missing field. These are Visualize-owned adapter/contract gaps, tracked in [Visualize issue #60](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/60) and [Renderer issue #42](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/42). Renderer remains independent of Visualize and does not implement or own this adapter. Until the downstream contract is extended and regression-tested, consumers must not assume that part identity or retained image compositions survive this adapter.
+
 The intended handoff should make these questions answerable without binding Renderer to a UI framework:
 
 - Which observer/view produced this snapshot?
