@@ -95,6 +95,7 @@ public readonly record struct ObserverRepresentationDecision
 public sealed class ObserverRepresentationPolicy
 {
     private readonly EventHorizon[] _horizons;
+    private readonly double[] _maximumDistanceSquared;
     private readonly RepresentationHorizonRule[] _rules;
     private readonly Dictionary<EventHorizon, int> _indexByHorizon;
 
@@ -129,6 +130,7 @@ public sealed class ObserverRepresentationPolicy
             throw new ArgumentException("At least one representation horizon rule is required.", nameof(rules));
 
         _horizons = new EventHorizon[rules.Count];
+        _maximumDistanceSquared = new double[rules.Count];
         _rules = new RepresentationHorizonRule[rules.Count];
         _indexByHorizon = new Dictionary<EventHorizon, int>();
         var previousMaximum = -1d;
@@ -150,9 +152,42 @@ public sealed class ObserverRepresentationPolicy
                     nameof(rules));
 
             _horizons[i] = horizon;
+            // Saturating overflow to +Infinity preserves the comparison for very large world radii.
+            // The hot path then compares squared distance without taking a square root.
+            _maximumDistanceSquared[i] = horizon.MaximumDistance * horizon.MaximumDistance;
             _rules[i] = rule;
             previousMaximum = horizon.MaximumDistance;
         }
+    }
+
+    /// <summary>
+    /// Selects only the Event Horizon from a squared observer-to-subject distance.
+    /// This hot-path gate avoids a square root, decision-object construction, and per-query allocation.
+    /// </summary>
+    /// <param name="distanceSquared">Squared distance in squared world units; compute from the displacement dot product.</param>
+    /// <returns>The configured horizon containing the squared distance, or the farthest horizon as the open-ended fallback.</returns>
+    /// <remarks>
+    /// This is the cheap admission test, not a full representation evaluation. Callers should retain the
+    /// selected horizon and only run downstream policy, bucket, semantic, visibility, or preparation work
+    /// when a relevant event, horizon transition, invalidation, or horizon cadence makes that work due.
+    /// </remarks>
+    public EventHorizon SelectHorizonSquaredDistance(double distanceSquared)
+    {
+        if (!double.IsFinite(distanceSquared) || distanceSquared < 0)
+            throw new ArgumentOutOfRangeException(nameof(distanceSquared));
+
+        var low = 0;
+        var high = _maximumDistanceSquared.Length;
+        while (low < high)
+        {
+            var middle = low + ((high - low) / 2);
+            if (_maximumDistanceSquared[middle] < distanceSquared)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        return _horizons[low == _horizons.Length ? _horizons.Length - 1 : low];
     }
 
     /// <summary>Selects the horizon and its mapped representation for one observer distance.</summary>
