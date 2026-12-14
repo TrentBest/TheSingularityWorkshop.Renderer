@@ -30,21 +30,30 @@ Prefer a companion immutable batch/envelope over adding presentation and schedul
 3. **Horizon provenance:** stable opaque Event Horizon ID, distinct from its descriptive name. Names may change for documentation; IDs are the correlation key.
 4. **Bucket provenance:** stable opaque bucket ID plus the domain/bucket name, scoped to its horizon. The ID is the correlation key; the name remains inspectable.
 5. **Membership provenance:** the exact bucket membership revision used for the evaluation. This is distinct from the authoritative source revision and from the observer revision.
-6. **Work disposition:** a closed, documented value distinguishing at least refresh-required, valid-reuse, invalidated, and pending-preparation. It is an immutable evaluation result, not a live bucket reference or mutable refresh ticket. A completed frame must not claim a refresh is committed merely because a ticket was issued.
-7. **Command association:** each bucket record identifies its commands through immutable indices/ranges into the shared frame. These are frame-local addressing only, never semantic identity. The commands' stable entity/part IDs remain the semantic identity. Define whether commands may be unassigned or belong to more than one bucket before implementation; default expectation is one bucket owner per command in a batch.
+6. **Work disposition and publication lifecycle:** use one closed disposition vocabulary with five mutually exclusive snapshots: `refresh-required`, `pending-preparation`, `refreshed`, `valid-reuse`, and `invalidated`. Their meanings are:
+   - `refresh-required`: the coordinator issued a refresh ticket; no replacement output is committed.
+   - `pending-preparation`: the host has accepted responsibility for that ticket and preparation is still in flight; this is host lifecycle state, not a claim that Renderer schedules work.
+   - `refreshed`: preparation completed and the host successfully committed it through the bucket's current-generation completion gate (currently `TryCompleteRefresh`); only then may newly prepared commands be associated with this record.
+   - `valid-reuse`: the bucket confirmed the cached representation is current and the consumer recorded reuse (currently `TryRecordReuse`); cached commands may be associated with this record.
+   - `invalidated`: the ticket or prepared result lost its source, observer, or membership generation race and must not be published as current.
+   
+   A record with `refresh-required`, `pending-preparation`, or `invalidated` has no publishable command association. These states describe evaluation/preparation diagnostics, not valid frame content. A publishable frame batch contains only `refreshed` and/or `valid-reuse` bucket records. Ticket issuance alone is never `refreshed`; a pending or failed/cancelled preparation is never publishable. The disposition is an immutable snapshot, not a live bucket reference or mutable ticket.
+7. **Command association:** each publishable bucket record identifies its commands through immutable indices/ranges into the shared frame. These are frame-local addressing only, never semantic identity. The commands' stable entity/part IDs remain the semantic identity. Every command in the batch frame belongs to exactly one bucket record: no unassigned commands and no overlapping ranges. An intentionally empty bucket is represented by a valid record with zero command indices. If one semantic part must appear in two independently cached buckets, the producer must model two distinct commands/parts explicitly; the batch must not silently duplicate one command across owners.
 
-A frame may contain multiple bucket records under one observer/source envelope. This preserves shared source data and avoids repeating source provenance on every command. If the implementation cannot guarantee one authoritative observer revision for all records in a batch, the batch must be split rather than silently mixing observer evaluations.
+A frame may contain multiple bucket records under one observer/source envelope. This preserves shared source data and avoids repeating frame-wide provenance on every command. If the implementation cannot guarantee one authoritative observer revision for all records in a batch, the batch must be split rather than silently mixing observer evaluations. A batch is an atomic publication unit: every included bucket record must pass source, observer, and membership freshness checks before the batch is accepted. If one included record is stale, reject that batch; the host may assemble a new batch from still-valid outputs, but must not imply that omitted buckets were refreshed or that the partial batch is a complete world snapshot.
 
 ## Required invariants
 
 - All records in a batch refer to the same frame source ID/revision and observer ID/revision.
 - Horizon ID and bucket ID are nonblank opaque identities; display names are nonblank but are never parsed for behavior.
 - Each bucket's membership revision is non-negative and is not conflated with source revision.
-- Command indices are in range, immutable after construction, and deterministic. Overlap/omission rules are explicit and tested.
+- Command indices are in range, immutable after construction, and deterministic. Every frame command is assigned to exactly one bucket record; overlaps and unassigned commands are rejected. A bucket may intentionally own zero commands.
 - A stale source, observer, or membership result cannot be promoted as current merely because its commands are structurally valid.
-- A valid-reuse disposition means the producer has verified the cached output against the current source, observer, and membership revisions. Renderer reports that decision; Visualize still owns cache contents and realization.
-- A refresh-required disposition means new preparation is required; it does not mean preparation succeeded.
-- Pending work cannot overwrite a newer generation. Ticket/generation identity remains host/coordinator lifecycle data unless a separate immutable correlation token is explicitly required.
+- `valid-reuse` requires the current source, observer, and membership revisions to match the cached output and a successful consumer reuse signal; Visualize still owns cache contents and realization.
+- `refreshed` is legal only after the bucket accepted the matching refresh generation; ticket issuance is only `refresh-required`, and host-owned in-flight work is `pending-preparation`.
+- `invalidated` output is never publishable. A late completion cannot replace a newer generation. Ticket/generation identity remains host/coordinator lifecycle data unless a separate immutable correlation token is explicitly required.
+- All included bucket records publish atomically against the same source and observer revisions. A stale included record rejects the batch; a host may rebuild a narrower batch but must not label it complete without an explicit completeness contract.
+- Moving a member between buckets increments/invalidate both affected membership revisions. An intentionally empty bucket is valid only after successful preparation of that empty result; absent, cancelled, partial, or failed preparation is not equivalent to empty output.
 - Empty command sets remain valid when intentionally produced. Empty output is not proof of successful source acquisition or completeness.
 - No-feasible-candidate and stale-observer/source outcomes remain explicit; policy composition must not silently fall back to an incompatible horizon cadence or lower-than-required fidelity.
 
@@ -66,10 +75,10 @@ Do not implement a second scheduler. The composed result must flow through the e
 1. Two observers evaluate one source revision and produce distinct observer provenance without cross-invalidating one another.
 2. One observer batch carries multiple named buckets under one stable horizon identity without duplicating the frame/source snapshot.
 3. Bucket membership changes after an evaluation; the old membership revision is marked invalid and cannot be published as current.
-4. A valid cache reuse is distinguishable from refresh-required and pending preparation.
+4. All five mutually exclusive disposition states are distinguishable; only refreshed and valid-reuse records may contribute commands to a publishable frame batch.
 5. A stale source or observer result is rejected; a late completion cannot replace a newer generation.
-6. A command is mapped to the correct bucket while its stable entity/part identity survives ordering changes.
-7. Empty bucket output and an intentionally empty frame remain distinguishable from missing, cancelled, partial, or failed preparation.
+6. Every command has exactly one bucket owner; overlap and unassigned commands are rejected, while an intentionally empty bucket remains representable.
+7. Empty bucket output and an intentionally empty frame remain distinguishable from missing, cancelled, partial, or failed preparation; moving a member invalidates both old and new bucket membership generations.
 8. Policy composition covers minimum-fidelity floors, independent budgets, no-feasible-candidate behavior, hysteresis, and compatible horizon/bucket cadence.
 9. Existing `RenderFrame` constructors remain source-compatible unless a separately justified breaking change is approved.
 10. Tests and XML docs prove the new contract without introducing upward dependencies.
