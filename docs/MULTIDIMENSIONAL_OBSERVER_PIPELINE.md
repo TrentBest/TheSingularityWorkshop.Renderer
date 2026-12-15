@@ -21,7 +21,7 @@ The composed path must preserve the distinct responsibility of each policy:
 4. **Combine floors monotonically.** The distance policy supplies the baseline target. The candidate's explicit target and the caller's correctness floor may promote that baseline; neither may silently demote it. Resolve the promoted target through the existing horizon rules so horizon identity and its cadence travel together.
 5. **Resolve the bucket explicitly.** The selected horizon and any domain bucket mapping identify the bucket. If multiple buckets exist within a horizon, bucket selection must not depend on dictionary enumeration or a display name parsed from a string.
 6. **Apply cadence and refresh state.** The selected candidate profile's minimum update cadence must be compatible with the selected bucket's `UpdatesPerSecond`. A bucket that cannot meet the required rate is not a valid execution choice. Only after all preflight checks pass may the coordinator advance FSM state and issue a refresh ticket or confirm valid reuse.
-7. **Publish only current work.** Refresh completion must continue to pass the bucket ticket/generation and source-revision checks. Observer revision and membership revision must also be validated by the eventual immutable frame/bucket publication contract. A stale result must not replace current output.
+7. **Publish only current work.** Refresh completion must continue to pass the bucket ticket/generation and source-revision checks. Observer revision and membership revision must also be validated by the eventual immutable frame/bucket publication contract. A stale result must not replace current output. `HorizonRepresentationHandoff` rejects negative source and observer revisions at construction/staging and rejects negative update/commit revisions before mutating the pending or current selection.
 
 ## No-feasible-candidate behavior
 
@@ -37,7 +37,7 @@ A no-selection result is a first-class outcome, not a reason to pick the cheapes
 - Candidate mapping is complete, deterministic, and independent of collection enumeration order.
 - Distance baseline, candidate target, and correctness floor combine monotonically; a floor promotion selects the corresponding horizon and bucket.
 - A selected candidate cannot be routed to a bucket whose cadence is slower than its required update cadence.
-- Candidate selection with mismatched source identity/revision or observer identity/role/revision is rejected before FSM or bucket mutation.
+- Candidate selection with mismatched source identity/revision or observer identity/role/revision is rejected before FSM or bucket mutation. The handoff also rejects negative source/observer revisions at every ingress and commit boundary without changing the visible or pending selection.
 - [x] An unachievable distance-policy minimum returns `IsFeasible == false`, issues no refresh ticket, does not advance FSM state, does not mutate bucket revisions/dirty reasons/metrics, and does not claim cache reuse. The multidimensional no-feasible path still needs candidate rejection reasons and provenance/fidelity evidence.
 - [ ] No feasible multidimensional candidate issues no refresh ticket, does not advance FSM state, and does not silently reuse output whose fidelity/provenance cannot be proven.
 - A feasible candidate selects the expected horizon/bucket and preserves its identity through refresh and publication.
