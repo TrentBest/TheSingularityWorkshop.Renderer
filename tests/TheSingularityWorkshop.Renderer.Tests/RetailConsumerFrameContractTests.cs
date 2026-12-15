@@ -63,15 +63,15 @@ public sealed class RetailConsumerFrameContractTests
             Matrix4x4.CreateLookAt(new Vector3(2, 1.6f, -6.5f), new Vector3(2, 1, -8), Vector3.UnitY),
             Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 3, 16f / 9f, 0.1f, 100f));
 
-        var aisleFrame = CreateProjection(RendererRepresentation.Near).CreateFrame(aisleObserver);
-        var productFrame = CreateProjection(RendererRepresentation.Interactive).CreateFrame(productObserver);
+        var aisleFrame = CreateProjection(RendererRepresentation.Near).CreateFrame(aisleObserver, "observer:aisle", observerRevision: 4);
+        var productFrame = CreateProjection(RendererRepresentation.Interactive).CreateFrame(productObserver, "observer:product-inspection", observerRevision: 11);
 
         Assert.NotEqual(aisleFrame.View.ObserverPosition, productFrame.View.ObserverPosition);
         Assert.Equal(SourceId, aisleFrame.SourceId);
         Assert.Equal(SourceId, productFrame.SourceId);
         Assert.Equal(SourceRevision, aisleFrame.SourceRevision);
         Assert.Equal(SourceRevision, productFrame.SourceRevision);
-        Assert.Equal("retail-session:17", aisleFrame.SourceRevisionId);
+        Assert.Equal("retail-session:17", aisleFrame.SourceRevisionId);\n        Assert.True(aisleFrame.HasObserverProvenance);\n        Assert.True(productFrame.HasObserverProvenance);\n        Assert.Equal("observer:aisle", aisleFrame.ObserverId);\n        Assert.Equal("observer:product-inspection", productFrame.ObserverId);\n        Assert.Equal(4, aisleFrame.ObserverRevision);\n        Assert.Equal(11, productFrame.ObserverRevision);
         Assert.Equal(aisleFrame.SourceRevisionId, productFrame.SourceRevisionId);
 
         Assert.Equal(new[] { Storefront, Aisle, ShelfBay, FeaturedProduct },
