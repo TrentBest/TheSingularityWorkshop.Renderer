@@ -106,6 +106,47 @@ public sealed class EventHorizonBucketWorkSchedulerTests
     }
 
     [Fact]
+    public void DuplicateBucketIsRejectedBeforeAnyBucketStateChanges()
+    {
+        var horizon = new EventHorizon("Near", 100, 30);
+        var first = new EventHorizonBucket("Geometry", horizon, 30);
+        var second = new EventHorizonBucket("Motion", horizon, 30);
+        var membership = new EventHorizonBucketMembershipIndex();
+        Complete(first, Epoch);
+        Complete(second, Epoch);
+        first.MarkDirty(BucketDirtyReason.ResourceChanged);
+        var firstMetrics = first.Metrics;
+        var secondMetrics = second.Metrics;
+        var output = new EventHorizonBucketWorkAdmission[3];
+        var scheduler = new EventHorizonBucketWorkScheduler();
+
+        Assert.Throws<ArgumentException>(() =>
+            scheduler.Admit(horizon, [first, second, first], membership, Epoch.AddSeconds(1), output));
+
+        Assert.Equal(firstMetrics, first.Metrics);
+        Assert.Equal(secondMetrics, second.Metrics);
+    }
+
+    [Fact]
+    public void MismatchedLaterBucketIsRejectedBeforeEarlierBucketIsAdmitted()
+    {
+        var horizon = new EventHorizon("Near", 100, 30);
+        var other = new EventHorizon("Far", 10_000, 1);
+        var first = new EventHorizonBucket("Geometry", horizon, 30);
+        var mismatched = new EventHorizonBucket("Population", other, 1);
+        var membership = new EventHorizonBucketMembershipIndex();
+        var firstMetrics = first.Metrics;
+        var output = new EventHorizonBucketWorkAdmission[2];
+
+        Assert.Throws<ArgumentException>(() =>
+            new EventHorizonBucketWorkScheduler()
+                .Admit(horizon, [first, mismatched], membership, Epoch, output));
+
+        Assert.Equal(firstMetrics, first.Metrics);
+        Assert.False(first.TryBeginRefresh(Epoch, out _));
+    }
+
+    [Fact]
     public void ReusesCallerOutputBufferAcrossAdmissions()
     {
         var horizon = new EventHorizon("Far", 10_000, 1);
