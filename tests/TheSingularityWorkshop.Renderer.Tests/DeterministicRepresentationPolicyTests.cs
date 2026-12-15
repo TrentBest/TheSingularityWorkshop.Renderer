@@ -72,6 +72,34 @@ public sealed class DeterministicRepresentationPolicyTests
     }
 
     [Fact]
+    public void Select_CarriesObserverRevisionIntoDecision()
+    {
+        var observation = new RepresentationObservation(
+            "observer-A", RepresentationObserverKind.Camera, "source-A",
+            sourceRevision: 42, projectedSize: 0.7, visibility: 0.9,
+            semanticSalience: 0.8, intent: RepresentationIntent.Inspect,
+            observerRevision: 17);
+        var candidate = new RepresentationCandidate(
+            "candidate", Profile(RepresentationDetailLevel.Reduced), Cost(1, 128));
+
+        var decision = new DeterministicRepresentationPolicy().Select(
+            observation, Profile(RepresentationDetailLevel.Summary), Budget(), [candidate]);
+
+        Assert.Equal(17, observation.ObserverRevision);
+        Assert.Equal(17, decision.ObserverRevision);
+        Assert.Equal(42, decision.SourceRevision);
+        Assert.Equal("observer-A", decision.ObserverId);
+    }
+
+    [Fact]
+    public void Observation_RejectsNegativeObserverRevision()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new RepresentationObservation("observer", RepresentationObserverKind.Camera,
+                "source", 1, 0.5, 0.5, 0.5, observerRevision: -1));
+    }
+
+    [Fact]
     public void Observation_RejectsOutOfRangeSignals()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
