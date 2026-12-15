@@ -105,6 +105,46 @@ public sealed class ObserverRepresentationPipelineTests
         }
     }
 
+    [Fact]
+    public void Evaluate_WhenNoCandidateIsFeasible_DoesNotInvokeCoordinator()
+    {
+        var (pipeline, coordinator, bucket, authority, observation, profile, candidate) =
+            CreatePipeline("pipeline-no-feasible-candidate", cadenceHz: 2, bucketCadenceHz: 10);
+
+        using (coordinator)
+        {
+            var metricsBefore = bucket.Metrics;
+            var dirtyBefore = bucket.DirtyReasons;
+            var cachedRevisionBefore = bucket.CachedSourceRevision;
+            var activeBefore = coordinator.ActiveRepresentation;
+            var noResources = new RepresentationResourceBudget(0, 0, 0, 0, 0, 0);
+
+            var result = pipeline.Evaluate(
+                authority,
+                observation,
+                profile,
+                noResources,
+                [candidate],
+                RepresentationTarget.Semantic,
+                distance: 5,
+                now: DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
+
+            Assert.False(result.HasSelection);
+            Assert.False(result.WasEvaluated);
+            Assert.Null(result.Selection.Selected);
+            Assert.Null(result.CandidateTarget);
+            Assert.Null(result.RequiredTarget);
+            Assert.Null(result.Evaluation);
+            Assert.Contains(result.Selection.RejectedCandidates, reason =>
+                reason.Contains("exceeds", StringComparison.Ordinal));
+            Assert.Equal(metricsBefore, bucket.Metrics);
+            Assert.Equal(dirtyBefore, bucket.DirtyReasons);
+            Assert.Equal(cachedRevisionBefore, bucket.CachedSourceRevision);
+            Assert.Equal(activeBefore, coordinator.ActiveRepresentation);
+            Assert.False(bucket.HasValidRepresentation);
+        }
+    }
+
     private static (
         ObserverRepresentationPipeline Pipeline,
         ObserverRepresentationCoordinator Coordinator,
