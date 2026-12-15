@@ -300,24 +300,6 @@ public sealed class RenderSceneSnapshot
                 observerId, observerRevision, SourceRevisionId);
     }
 
-    /// <summary>
-    /// Creates a frame stamped with the source snapshot provenance and the host's authoritative observer revision.
-    /// </summary>
-    /// <remarks>Observer identity and revision are supplied by the host; this snapshot remains source-owned.</remarks>
-    public RenderFrame CreateFrame(RenderView view, string observerId, long observerRevision)
-    {
-        var frame = CreateFrame(view);
-        return new RenderFrame(
-            frame.View,
-            frame.Commands,
-            SourceId,
-            SourceRevision,
-            frame.ImageCompositions,
-            observerId,
-            observerRevision,
-            SourceRevisionId);
-    }
-
     private static void RequireResource(
         IReadOnlyDictionary<RenderResourceId, RenderSceneResourceKind> resources,
         RenderResourceId id,
