@@ -325,6 +325,42 @@ public sealed class ObserverRepresentationCoordinatorTests
         Assert.True(bucket.HasValidRepresentation);
     }
 
+    [Theory]
+    [InlineData(-1, 7)]
+    [InlineData(1, -1)]
+    public void Evaluate_RejectsNegativeProvenanceBeforeMutatingBucketOrFsm(
+        long sourceRevision,
+        long observerRevision)
+    {
+        var horizon = new EventHorizon("Semantic", 100, 1);
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(horizon, RepresentationTarget.Semantic)
+        ]);
+        var bucket = new EventHorizonBucket("semantic", horizon, 1);
+        using var coordinator = new ObserverRepresentationCoordinator(
+            policy,
+            [bucket],
+            "negative-provenance-no-mutation");
+
+        var metricsBefore = bucket.Metrics;
+        var dirtyReasonsBefore = bucket.DirtyReasons;
+        var cachedRevisionBefore = bucket.CachedSourceRevision;
+        var activeBefore = coordinator.ActiveRepresentation;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => coordinator.Evaluate(
+            distance: 10,
+            sourceRevision: sourceRevision,
+            observerRevision: observerRevision,
+            now: DateTimeOffset.Parse("2026-01-01T00:00:00Z")));
+
+        Assert.Equal(metricsBefore, bucket.Metrics);
+        Assert.Equal(dirtyReasonsBefore, bucket.DirtyReasons);
+        Assert.Equal(cachedRevisionBefore, bucket.CachedSourceRevision);
+        Assert.Equal(activeBefore, coordinator.ActiveRepresentation);
+        Assert.False(bucket.HasValidRepresentation);
+    }
+
     private static (ObserverRepresentationCoordinator Coordinator, EventHorizonBucket[] Buckets) CreateCoordinator(string contextName = "observer-coordinator-test")
     {
         var rules = new[]
