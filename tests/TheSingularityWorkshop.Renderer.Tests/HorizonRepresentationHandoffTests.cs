@@ -207,6 +207,59 @@ public sealed class HorizonRepresentationHandoffTests
             new HorizonRepresentation("far", "Far", 7, 12, true, true)));
     }
 
+
+    [Theory]
+    [InlineData(-1, 12)]
+    [InlineData(7, -1)]
+    public void InitialRepresentationRejectsNegativeProvenance(long sourceRevision, long observerRevision)
+    {
+        var invalid = Representation("far", "Far", ready: true, covers: true) with
+        {
+            SourceRevision = sourceRevision,
+            ObserverRevision = observerRevision
+        };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new HorizonRepresentationHandoff(invalid));
+    }
+
+    [Fact]
+    public void StagingRejectsNegativeProvenanceWithoutReplacingPendingCandidate()
+    {
+        var handoff = CreateHandoff();
+        handoff.Stage(Representation("valid-pending", "Near", ready: false, covers: false));
+        var invalid = Representation("invalid", "Near", ready: true, covers: true) with { ObserverRevision = -1 };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => handoff.Stage(invalid));
+        Assert.Equal("valid-pending", handoff.Snapshot.Pending!.Id);
+    }
+
+    [Fact]
+    public void PendingUpdateRejectsNegativeObserverRevisionWithoutMutation()
+    {
+        var handoff = CreateHandoff();
+        handoff.Stage(Representation("near", "Near", ready: false, covers: false));
+        var before = handoff.Snapshot;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            handoff.UpdatePending("near", isReady: true, coversObserverView: true, observerRevision: -1));
+
+        Assert.Equal(before, handoff.Snapshot);
+    }
+
+    [Theory]
+    [InlineData(-1, 12)]
+    [InlineData(7, -1)]
+    public void CommitRejectsNegativeCurrentProvenance(long sourceRevision, long observerRevision)
+    {
+        var handoff = CreateHandoff();
+        handoff.Stage(Representation("near", "Near", ready: true, covers: true));
+        var before = handoff.Snapshot;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => handoff.TryCommit(sourceRevision, observerRevision));
+
+        Assert.Equal(before, handoff.Snapshot);
+    }
+
     private static HorizonRepresentationHandoff CreateHandoff() =>
         new(Representation("far", "Far", ready: true, covers: true));
 
