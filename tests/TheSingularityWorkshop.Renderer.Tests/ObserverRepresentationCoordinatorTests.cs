@@ -434,7 +434,7 @@ public sealed class ObserverRepresentationCoordinatorTests
         Assert.Equal(2, evaluation.Bucket.UpdatesPerSecond);
         Assert.True(evaluation.RefreshRequired);
         Assert.NotNull(evaluation.RefreshTicket);
-        Assert.Equal(9, evaluation.RefreshTicket!.SourceRevision);
+        Assert.Equal(9, evaluation.RefreshTicket!.Value.SourceRevision);
     }
 
 }
