@@ -133,9 +133,12 @@ public sealed class ObserverRepresentationPipeline
 
         // All identity, coverage, and candidate-selection checks are side-effect free.
         authority.Validate(observation);
-        _targetMap.ValidateCoverage(candidates);
+        // Snapshot once so coverage validation and candidate ranking operate on the exact same set,
+        // even if the host supplied a mutable IReadOnlyList implementation.
+        var offeredCandidates = candidates.ToArray();
+        _targetMap.ValidateCoverage(offeredCandidates);
         var selection = _candidatePolicy.Select(
-            observation, minimumProfile, budget, candidates, previousDecision, minimumSwitchAdvantage);
+            observation, minimumProfile, budget, offeredCandidates, previousDecision, minimumSwitchAdvantage);
 
         if (!selection.HasSelection)
             return new ObserverRepresentationPipelineEvaluation(
