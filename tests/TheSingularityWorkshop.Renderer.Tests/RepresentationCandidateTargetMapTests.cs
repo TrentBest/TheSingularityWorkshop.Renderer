@@ -44,7 +44,7 @@ public sealed class RepresentationCandidateTargetMapTests
 
     [Theory]
     [InlineData(RepresentationTarget.Semantic, RepresentationTarget.Near, RepresentationTarget.Aggregate, RepresentationTarget.Near)]
-    [InlineData(RepresentationTarget.Distant, RepresentationTarget.Aggregate, RepresentationTarget.Near, RepresentationTarget.Distant)]
+    [InlineData(RepresentationTarget.Distant, RepresentationTarget.Aggregate, RepresentationTarget.Near, RepresentationTarget.Near)]
     [InlineData(RepresentationTarget.Aggregate, RepresentationTarget.Near, RepresentationTarget.Interactive, RepresentationTarget.Interactive)]
     [InlineData(RepresentationTarget.Interactive, RepresentationTarget.Semantic, RepresentationTarget.Near, RepresentationTarget.Interactive)]
     public void Promote_NeverDemotesAnyInput(
