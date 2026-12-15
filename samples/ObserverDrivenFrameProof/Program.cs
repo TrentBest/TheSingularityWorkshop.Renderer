@@ -25,8 +25,8 @@ var subjects = new[]
     new Subject(503, "Landing beacon", new Vector3(30, 0, 0))
 };
 
-var first = BuildFrame(firstObserverX);
-var second = BuildFrame(secondObserverX);
+var first = BuildFrame(firstObserverX, "observer-alpha", 4);
+var second = BuildFrame(secondObserverX, "observer-beta", 9);
 if (!first.Rows.Zip(second.Rows).Any(pair => pair.First.Representation != pair.Second.Representation))
     throw new InvalidOperationException("The selected representations did not change; choose observer positions that cross a horizon.");
 if (first.TotalIndices == second.TotalIndices)
@@ -36,7 +36,7 @@ var svg = new StringBuilder();
 svg.AppendLine("""<?xml version="1.0" encoding="UTF-8"?>""");
 svg.AppendLine("""<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="610" viewBox="0 0 1120 610" role="img" aria-labelledby="title desc">""");
 svg.AppendLine("""  <title id="title">Observer-driven Event Horizon frame proof</title>""");
-svg.AppendLine("""  <desc id="desc">Two RenderFrames are built by applying Renderer.ObserverDistance to the same three entities at different observer positions. The selected representation and index-count work change because of the actual distance policy. This is a CPU-side contract proof, not GPU output.</desc>""");
+svg.AppendLine("""  <desc id="desc">Two RenderFrames are built from the same source identity and revision, with distinct host-supplied observer identities and revisions. Renderer.ObserverDistance selects different representations for the same three entities. This is a CPU-side contract proof, not GPU output.</desc>""");
 svg.AppendLine("""  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101c2a"/><stop offset="1" stop-color="#070b12"/></linearGradient></defs>""");
 svg.AppendLine("""  <rect width="1120" height="610" rx="20" fill="url(#bg)"/>""");
 svg.AppendLine("""  <text x="36" y="42" fill="#f4f8ff" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700">The observer moves. The selected work changes.</text>""");
@@ -55,9 +55,11 @@ File.WriteAllText(outputPath, svg.ToString(), new UTF8Encoding(false));
 Console.WriteLine($"Wrote {outputPath}");
 Console.WriteLine($"Observer X {F(firstObserverX)}: {Summary(first)}");
 Console.WriteLine($"Observer X {F(secondObserverX)}: {Summary(second)}");
+Console.WriteLine($"Shared source: {first.Frame.SourceId}@{first.Frame.SourceRevision} ({first.Frame.SourceRevisionId})");
+Console.WriteLine($"Observer contexts: {first.Frame.ObserverId}@{first.Frame.ObserverRevision} -> {second.Frame.ObserverId}@{second.Frame.ObserverRevision}");
 Console.WriteLine($"Selected index work: {first.TotalIndices} -> {second.TotalIndices}");
 
-FrameSnapshot BuildFrame(float observerX)
+FrameSnapshot BuildFrame(float observerX, string observerId, long observerRevision)
 {
     var observerPosition = new Vector3(observerX, 0, 0);
     var view = new RenderView(observerPosition, Matrix4x4.Identity, Matrix4x4.Identity);
@@ -92,7 +94,9 @@ FrameSnapshot BuildFrame(float observerX)
             entity: new RenderEntityId(subject.Id)));
     }
 
-    return new FrameSnapshot(observerPosition, new RenderFrame(view, commands), rows);
+    return new FrameSnapshot(observerPosition,
+        new RenderFrame(view, commands, "observatory-world", 17, observerId, observerRevision, "observatory-session:17"),
+        rows);
 }
 
 void DrawFrame(FrameSnapshot snapshot, int x, string heading)
@@ -100,12 +104,14 @@ void DrawFrame(FrameSnapshot snapshot, int x, string heading)
     svg.AppendLine($"""  <rect x="{x}" y="92" width="508" height="420" rx="14" fill="#14283a" stroke="#31516a"/>""");
     svg.AppendLine($"""  <text x="{x + 20}" y="122" fill="#7fe0ee" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700">{heading}</text>""");
     svg.AppendLine($"""  <text x="{x + 20}" y="148" fill="#f4f8ff" font-family="Consolas, monospace" font-size="13">Observer X = {F(snapshot.View.ObserverPosition.X)} · Commands = {snapshot.Frame.Commands.Count}</text>""");
-    svg.AppendLine($"""  <text x="{x + 20}" y="178" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">SUBJECT / DISTANCE</text><text x="{x + 280}" y="178" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">REPRESENTATION / INDICES</text>""");
+    svg.AppendLine($"""  <text x="{x + 20}" y="166" fill="#9fb6cc" font-family="Consolas, monospace" font-size="10">source={Esc(snapshot.Frame.SourceId!)}@{snapshot.Frame.SourceRevision} ({Esc(snapshot.Frame.SourceRevisionId!)}) · observer={Esc(snapshot.Frame.ObserverId!)}@{snapshot.Frame.ObserverRevision}</text>""");
+    svg.AppendLine($"""  <text x="{x + 20}" y="166" fill="#9fb6cc" font-family="Consolas, monospace" font-size="10">source={Esc(snapshot.Frame.SourceId!)}@{snapshot.Frame.SourceRevision} ({Esc(snapshot.Frame.SourceRevisionId!)}) · observer={Esc(snapshot.Frame.ObserverId!)}@{snapshot.Frame.ObserverRevision}</text>""");
+    svg.AppendLine($"""  <text x="{x + 20}" y="190" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">SUBJECT / DISTANCE</text><text x="{x + 280}" y="190" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">REPRESENTATION / INDICES</text>""");
 
     for (var i = 0; i < snapshot.Rows.Count; i++)
     {
         var row = snapshot.Rows[i];
-        var y = 194 + i * 92;
+        var y = 202 + i * 92;
         var color = row.Representation switch
         {
             RendererRepresentation.Interactive => "#ffcf74",
