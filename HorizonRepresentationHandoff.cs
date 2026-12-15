@@ -106,6 +106,7 @@ public sealed class HorizonRepresentationHandoff
     {
         if (string.IsNullOrWhiteSpace(candidateId))
             throw new ArgumentException("A candidate identity is required.", nameof(candidateId));
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
 
         lock (_gate)
         {
@@ -129,6 +130,9 @@ public sealed class HorizonRepresentationHandoff
     /// </summary>
     public bool TryCommit(long currentSourceRevision, long currentObserverRevision)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(currentSourceRevision);
+        ArgumentOutOfRangeException.ThrowIfNegative(currentObserverRevision);
+
         lock (_gate)
         {
             if (_pending is not { IsReady: true, CoversObserverView: true } candidate ||
@@ -171,5 +175,7 @@ public sealed class HorizonRepresentationHandoff
             throw new ArgumentException("A horizon name is required.", parameterName);
         if (string.IsNullOrWhiteSpace(representation.SourceId))
             throw new ArgumentException("A stable authoritative source identity is required.", parameterName);
+        ArgumentOutOfRangeException.ThrowIfNegative(representation.SourceRevision);
+        ArgumentOutOfRangeException.ThrowIfNegative(representation.ObserverRevision);
     }
 }
