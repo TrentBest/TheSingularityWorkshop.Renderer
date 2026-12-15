@@ -72,7 +72,12 @@ public sealed class RetailConsumerFrameContractTests
         Assert.Equal(SourceRevision, aisleFrame.SourceRevision);
         Assert.Equal(SourceRevision, productFrame.SourceRevision);
         Assert.Equal("retail-session:17", aisleFrame.SourceRevisionId);
-        Assert.True(aisleFrame.HasObserverProvenance);\n        Assert.True(productFrame.HasObserverProvenance);\n        Assert.Equal("observer:aisle", aisleFrame.ObserverId);\n        Assert.Equal("observer:product-inspection", productFrame.ObserverId);\n        Assert.Equal(4, aisleFrame.ObserverRevision);\n        Assert.Equal(11, productFrame.ObserverRevision);
+        Assert.True(aisleFrame.HasObserverProvenance);
+        Assert.True(productFrame.HasObserverProvenance);
+        Assert.Equal("observer:aisle", aisleFrame.ObserverId);
+        Assert.Equal("observer:product-inspection", productFrame.ObserverId);
+        Assert.Equal(4, aisleFrame.ObserverRevision);
+        Assert.Equal(11, productFrame.ObserverRevision);
         Assert.Equal(aisleFrame.SourceRevisionId, productFrame.SourceRevisionId);
 
         Assert.Equal(new[] { Storefront, Aisle, ShelfBay, FeaturedProduct },
