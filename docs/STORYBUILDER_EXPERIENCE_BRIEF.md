@@ -45,6 +45,7 @@ The visitor is not shown a generic dashboard. They are invited to change the obs
 | Move the observer during preparation | Old coverage cannot be committed as if it covered the new view | Handoff tests require coverage confirmation for the current observer revision |
 | Compare two observer stations | One immutable source snapshot can produce distinct observer-relative frames without changing source identity | MultiObserverSceneSnapshotIntegrationTests exercises two independent coordinators, stable entity IDs, source provenance, independent refresh/reuse, and revision-7-to-8 invalidation/rebuild using a deterministic fixture; it is not a live world adapter or shared-computation benchmark |
 | Change one source or visibility input | Relevant cached work is invalidated; unrelated work can remain reusable | Bucket dependency and visibility invalidation tests prove declared cache dependencies, not a production scene database |
+| Submit an invalid bucket batch (duplicate bucket or wrong horizon) | The admission boundary rejects the whole batch before any bucket cadence or refresh state advances | `EventHorizonBucketWorkSchedulerTests` prove duplicate and mismatched-horizon batches leave bucket metrics unchanged; this is a deterministic CPU contract, not live scheduler telemetry |
 | Inspect a frame trace | Renderer emits a neutral ordered frame; a presentation adapter consumes it | CPU/SVG integration exists; native/GPU execution remains unproven |
 
 ### Existing executable presentation evidence
