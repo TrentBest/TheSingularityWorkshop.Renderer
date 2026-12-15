@@ -394,6 +394,7 @@ public sealed class ObserverRepresentationCoordinatorTests
         var metricsBefore = bucket.Metrics;
         var dirtyBefore = bucket.DirtyReasons;
         var activeBefore = coordinator.ActiveRepresentation;
+        var cachedRevisionBefore = bucket.CachedSourceRevision;
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
             coordinator.Evaluate(
@@ -407,7 +408,7 @@ public sealed class ObserverRepresentationCoordinatorTests
         Assert.Equal(metricsBefore, bucket.Metrics);
         Assert.Equal(dirtyBefore, bucket.DirtyReasons);
         Assert.Equal(activeBefore, coordinator.ActiveRepresentation);
-        Assert.Equal(0, bucket.SourceRevision);
+        Assert.Equal(cachedRevisionBefore, bucket.CachedSourceRevision);
         Assert.False(bucket.HasValidRepresentation);
     }
 
