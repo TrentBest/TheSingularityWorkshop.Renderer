@@ -37,6 +37,9 @@ public sealed class EventHorizonBucketWorkScheduler
         if (destination.Length < buckets.Length)
             throw new ArgumentException("The destination must have at least one slot per bucket.", nameof(destination));
 
+        // Validate the complete batch before the first cadence check can mutate bucket state.
+        // Bucket collections are intentionally small (one visual domain within one horizon), so
+        // this allocation-free duplicate check keeps the reusable-buffer admission path allocation-free.
         for (var i = 0; i < buckets.Length; i++)
         {
             var bucket = buckets[i] ??
@@ -48,6 +51,20 @@ public sealed class EventHorizonBucketWorkScheduler
                     nameof(buckets));
             }
 
+            for (var previous = 0; previous < i; previous++)
+            {
+                if (ReferenceEquals(buckets[previous], bucket))
+                {
+                    throw new ArgumentException(
+                        $"Bucket '{bucket.Name}' appears more than once in this admission pass.",
+                        nameof(buckets));
+                }
+            }
+        }
+
+        for (var i = 0; i < buckets.Length; i++)
+        {
+            var bucket = buckets[i];
             if (bucket.TryBeginRefresh(now, out var ticket))
             {
                 // The membership snapshot is intentionally taken only after the bucket admits
