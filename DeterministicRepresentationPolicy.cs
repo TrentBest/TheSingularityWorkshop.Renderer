@@ -157,15 +157,17 @@ public sealed record RepresentationObservation
     /// <param name="visibility">Visibility confidence in [0,1].</param>
     /// <param name="semanticSalience">Domain-supplied semantic salience in [0,1].</param>
     /// <param name="intent">The observer task that changes the relative value of representation dimensions.</param>
+    /// <param name="observerRevision">Revision of the observer view used to produce the projected and visibility signals.</param>
     public RepresentationObservation(string observerId, RepresentationObserverKind observerKind,
         string sourceId, long sourceRevision, double projectedSize, double visibility, double semanticSalience,
-        RepresentationIntent intent = RepresentationIntent.Observe)
+        RepresentationIntent intent = RepresentationIntent.Observe, long observerRevision = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         if (!Enum.IsDefined(observerKind)) throw new ArgumentOutOfRangeException(nameof(observerKind));
         if (!Enum.IsDefined(intent)) throw new ArgumentOutOfRangeException(nameof(intent));
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
         ValidateUnit(projectedSize, nameof(projectedSize));
         ValidateUnit(visibility, nameof(visibility));
         ValidateUnit(semanticSalience, nameof(semanticSalience));
@@ -173,6 +175,7 @@ public sealed record RepresentationObservation
         ObserverKind = observerKind;
         SourceId = sourceId;
         SourceRevision = sourceRevision;
+        ObserverRevision = observerRevision;
         ProjectedSize = projectedSize;
         Visibility = visibility;
         SemanticSalience = semanticSalience;
@@ -187,6 +190,8 @@ public sealed record RepresentationObservation
     public string SourceId { get; }
     /// <summary>Observed authoritative source revision.</summary>
     public long SourceRevision { get; }
+    /// <summary>Observer/view revision used to produce this observation's projected and visibility signals.</summary>
+    public long ObserverRevision { get; }
     /// <summary>Projected fraction of the observer viewport, in [0,1].</summary>
     public double ProjectedSize { get; }
     /// <summary>Visibility confidence, in [0,1].</summary>
@@ -227,6 +232,9 @@ public sealed record RepresentationSelectionDecision(
 
     /// <summary>Whether the current feasible candidate was retained by temporal hysteresis.</summary>
     public bool HysteresisApplied { get; init; }
+
+    /// <summary>Observer/view revision whose inputs produced this decision.</summary>
+    public long ObserverRevision { get; init; }
 }
 
 /// <summary>
@@ -341,7 +349,8 @@ public sealed class DeterministicRepresentationPolicy
             observation.SourceId, observation.SourceRevision, selected, rejected.AsReadOnly(), reduced)
         {
             CandidateScores = ranked.Select(item => $"{item.Candidate.Id}: {item.Score:F3}").ToArray(),
-            HysteresisApplied = hysteresisApplied
+            HysteresisApplied = hysteresisApplied,
+            ObserverRevision = observation.ObserverRevision
         };
     }
 
