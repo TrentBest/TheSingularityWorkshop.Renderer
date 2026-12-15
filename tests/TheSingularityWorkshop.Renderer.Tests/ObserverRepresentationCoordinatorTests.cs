@@ -378,4 +378,61 @@ public sealed class ObserverRepresentationCoordinatorTests
 
         return (new ObserverRepresentationCoordinator(policy, buckets, contextName), buckets);
     }
+
+    [Fact]
+    public void Evaluate_RejectsCandidateCadenceAboveBucketBeforeAnyMutation()
+    {
+        var horizon = new EventHorizon("Near", 10, 10);
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(horizon, RepresentationTarget.Near)
+        ]);
+        var bucket = new EventHorizonBucket("geometry", horizon, 1);
+        using var coordinator = new ObserverRepresentationCoordinator(
+            policy, [bucket], "candidate-cadence-preflight");
+
+        var metricsBefore = bucket.Metrics;
+        var dirtyBefore = bucket.DirtyReasons;
+        var activeBefore = coordinator.ActiveRepresentation;
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            coordinator.Evaluate(
+                distance: 5,
+                sourceRevision: 9,
+                observerRevision: 4,
+                now: DateTimeOffset.Parse("2026-01-01T00:00:00Z"),
+                minimumUpdateCadenceHz: 2));
+
+        Assert.Contains("below the selected candidate's required 2 Hz", exception.Message);
+        Assert.Equal(metricsBefore, bucket.Metrics);
+        Assert.Equal(dirtyBefore, bucket.DirtyReasons);
+        Assert.Equal(activeBefore, coordinator.ActiveRepresentation);
+        Assert.Equal(0, bucket.SourceRevision);
+        Assert.False(bucket.HasValidRepresentation);
+    }
+
+    [Fact]
+    public void Evaluate_AcceptsCandidateCadenceExactlyMetByBucket()
+    {
+        var horizon = new EventHorizon("Near", 10, 10);
+        var policy = new ObserverRepresentationPolicy(
+        [
+            new RepresentationHorizonRule(horizon, RepresentationTarget.Near)
+        ]);
+        var bucket = new EventHorizonBucket("geometry", horizon, 2);
+        using var coordinator = new ObserverRepresentationCoordinator(
+            policy, [bucket], "candidate-cadence-exact-match");
+
+        var evaluation = coordinator.Evaluate(
+            distance: 5,
+            sourceRevision: 9,
+            observerRevision: 4,
+            now: DateTimeOffset.Parse("2026-01-01T00:00:00Z"),
+            minimumUpdateCadenceHz: 2);
+
+        Assert.Equal(2, evaluation.Bucket.UpdatesPerSecond);
+        Assert.True(evaluation.RefreshRequired);
+        Assert.Equal(9, bucket.SourceRevision);
+    }
+
 }
