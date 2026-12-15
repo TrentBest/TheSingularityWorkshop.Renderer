@@ -96,6 +96,63 @@ public sealed class RenderFrameTests
     }
 
     [Fact]
+    public void CapturesSourceAndObserverProvenanceTogether()
+    {
+        var frame = new RenderFrame(
+            CreateView(),
+            new[] { CreateCommand(10) },
+            "city-scene",
+            42,
+            "observer:camera-a",
+            9,
+            "city-revision:42");
+
+        Assert.True(frame.HasSourceProvenance);
+        Assert.True(frame.HasObserverProvenance);
+        Assert.Equal("city-scene", frame.SourceId);
+        Assert.Equal(42, frame.SourceRevision);
+        Assert.Equal("city-revision:42", frame.SourceRevisionId);
+        Assert.Equal("observer:camera-a", frame.ObserverId);
+        Assert.Equal(9, frame.ObserverRevision);
+    }
+
+    [Fact]
+    public void RejectsObserverRevisionWithoutObserverIdentity()
+    {
+        Assert.Throws<ArgumentException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            "city-scene",
+            42,
+            null!,
+            9));
+    }
+
+    [Fact]
+    public void RejectsObserverProvenanceWithoutSourceProvenance()
+    {
+        Assert.Throws<ArgumentException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            null!,
+            0,
+            "observer:camera-a",
+            9));
+    }
+
+    [Fact]
+    public void RejectsNegativeObserverRevision()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderFrame(
+            CreateView(),
+            Array.Empty<RenderDrawCommand>(),
+            "city-scene",
+            42,
+            "observer:camera-a",
+            -1));
+    }
+
+    [Fact]
     public void RejectsSourceRevisionWithoutSourceIdentity()
     {
         Assert.Throws<ArgumentException>(() => new RenderFrame(
