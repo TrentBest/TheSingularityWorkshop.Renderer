@@ -267,7 +267,21 @@ public sealed class RenderSceneSnapshot
     public IReadOnlyList<RenderImageComposition> ImageCompositions => _imageCompositions;
 
     /// <summary>Creates an immutable command frame carrying this snapshot's source provenance and image references.</summary>
-    public RenderFrame CreateFrame(RenderView view)
+    public RenderFrame CreateFrame(RenderView view) =>
+        CreateFrameCore(view, observerId: null, observerRevision: 0);
+
+    /// <summary>
+    /// Creates a frame stamped with the source snapshot provenance and the host's authoritative observer revision.
+    /// </summary>
+    /// <remarks>Observer identity and revision are supplied by the host; this snapshot remains source-owned.</remarks>
+    public RenderFrame CreateFrame(RenderView view, string observerId, long observerRevision)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(observerId);
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+        return CreateFrameCore(view, observerId, observerRevision);
+    }
+
+    private RenderFrame CreateFrameCore(RenderView view, string? observerId, long observerRevision)
     {
         var commands = new RenderDrawCommand[_entities.Count];
         for (var i = 0; i < _entities.Count; i++)
@@ -280,7 +294,10 @@ public sealed class RenderSceneSnapshot
                 entity.FirstInstance, entity.Entity, entity.PartId);
         }
 
-        return new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions, SourceRevisionId);
+        return observerId is null
+            ? new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions, SourceRevisionId)
+            : new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions,
+                observerId, observerRevision, SourceRevisionId);
     }
 
     /// <summary>
