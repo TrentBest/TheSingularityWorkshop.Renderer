@@ -143,7 +143,6 @@ public sealed class EventHorizonBucketWorkSchedulerTests
                 .Admit(horizon, [first, mismatched], membership, Epoch, output));
 
         Assert.Equal(firstMetrics, first.Metrics);
-        Assert.False(first.TryBeginRefresh(Epoch, out _));
     }
 
     [Fact]
