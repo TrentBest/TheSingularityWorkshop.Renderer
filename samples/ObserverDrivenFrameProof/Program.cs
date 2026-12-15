@@ -27,6 +27,16 @@ var subjects = new[]
 
 var first = BuildFrame(firstObserverX, "observer-alpha", 4);
 var second = BuildFrame(secondObserverX, "observer-beta", 9);
+if (!first.Frame.HasSourceProvenance || !second.Frame.HasSourceProvenance ||
+    !first.Frame.HasObserverProvenance || !second.Frame.HasObserverProvenance)
+    throw new InvalidOperationException("Both frames must carry source and observer provenance.");
+if (first.Frame.SourceId != second.Frame.SourceId ||
+    first.Frame.SourceRevision != second.Frame.SourceRevision ||
+    first.Frame.SourceRevisionId != second.Frame.SourceRevisionId)
+    throw new InvalidOperationException("The observer comparison must preserve one exact source revision.");
+if (first.Frame.ObserverId == second.Frame.ObserverId ||
+    first.Frame.ObserverRevision == second.Frame.ObserverRevision)
+    throw new InvalidOperationException("The comparison must use distinct observer identities and revisions.");
 if (!first.Rows.Zip(second.Rows).Any(pair => pair.First.Representation != pair.Second.Representation))
     throw new InvalidOperationException("The selected representations did not change; choose observer positions that cross a horizon.");
 if (first.TotalIndices == second.TotalIndices)
