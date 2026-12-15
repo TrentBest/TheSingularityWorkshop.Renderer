@@ -120,6 +120,9 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
         EventHorizon? currentHorizon = null,
         double hysteresisDistance = 0)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
+        ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
