@@ -103,6 +103,7 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
     /// <param name="bucketName">Name of the bucket within the selected horizon. May be omitted only when that horizon has exactly one bucket.</param>
     /// <param name="currentHorizon">Previously selected horizon supplied by the observer owner for hysteresis; null for stateless selection.</param>
     /// <param name="hysteresisDistance">Non-negative distance margin for retaining the previous horizon.</param>
+    /// <param name="minimumUpdateCadenceHz">Minimum refresh cadence required by the selected candidate profile; zero means no additional cadence requirement.</param>
     /// <returns>A decision and either a refresh ticket or confirmation that valid cached output can be reused.</returns>
     /// <remarks>
     /// When both hysteresis and a minimum representation are supplied, hysteresis stabilizes the
@@ -118,10 +119,13 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
         RepresentationTarget? minimumRepresentation = null,
         string? bucketName = null,
         EventHorizon? currentHorizon = null,
-        double hysteresisDistance = 0)
+        double hysteresisDistance = 0,
+        double minimumUpdateCadenceHz = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         ArgumentOutOfRangeException.ThrowIfNegative(observerRevision);
+        if (!double.IsFinite(minimumUpdateCadenceHz) || minimumUpdateCadenceHz < 0)
+            throw new ArgumentOutOfRangeException(nameof(minimumUpdateCadenceHz));
 
         lock (_gate)
         {
@@ -152,6 +156,16 @@ public sealed class ObserverRepresentationCoordinator : IDisposable
                     rejectedBucket,
                     RefreshTicket: null,
                     CanReuseCachedRepresentation: false);
+            }
+
+            // Candidate cadence is a hard compatibility requirement, not a best-effort hint.
+            // Resolve and validate the bucket before any source revision, invalidation, or FSM mutation.
+            var selectedBucket = SelectBucket(decision.Horizon, bucketName);
+            if (selectedBucket.UpdatesPerSecond < minimumUpdateCadenceHz)
+            {
+                throw new InvalidOperationException(
+                    $"Bucket '{selectedBucket.Name}' refreshes at {selectedBucket.UpdatesPerSecond} Hz, " +
+                    $"below the selected candidate's required {minimumUpdateCadenceHz} Hz.");
             }
 
             return EvaluateDecision(decision, sourceRevision, observerRevision, now, bucketName);
