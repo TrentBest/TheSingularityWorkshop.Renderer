@@ -115,7 +115,6 @@ void DrawFrame(FrameSnapshot snapshot, int x, string heading)
     svg.AppendLine($"""  <text x="{x + 20}" y="122" fill="#7fe0ee" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700">{heading}</text>""");
     svg.AppendLine($"""  <text x="{x + 20}" y="148" fill="#f4f8ff" font-family="Consolas, monospace" font-size="13">Observer X = {F(snapshot.View.ObserverPosition.X)} · Commands = {snapshot.Frame.Commands.Count}</text>""");
     svg.AppendLine($"""  <text x="{x + 20}" y="166" fill="#9fb6cc" font-family="Consolas, monospace" font-size="10">source={Esc(snapshot.Frame.SourceId!)}@{snapshot.Frame.SourceRevision} ({Esc(snapshot.Frame.SourceRevisionId!)}) · observer={Esc(snapshot.Frame.ObserverId!)}@{snapshot.Frame.ObserverRevision}</text>""");
-    svg.AppendLine($"""  <text x="{x + 20}" y="166" fill="#9fb6cc" font-family="Consolas, monospace" font-size="10">source={Esc(snapshot.Frame.SourceId!)}@{snapshot.Frame.SourceRevision} ({Esc(snapshot.Frame.SourceRevisionId!)}) · observer={Esc(snapshot.Frame.ObserverId!)}@{snapshot.Frame.ObserverRevision}</text>""");
     svg.AppendLine($"""  <text x="{x + 20}" y="190" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">SUBJECT / DISTANCE</text><text x="{x + 280}" y="190" fill="#9fb6cc" font-family="Consolas, monospace" font-size="11">REPRESENTATION / INDICES</text>""");
 
     for (var i = 0; i < snapshot.Rows.Count; i++)
