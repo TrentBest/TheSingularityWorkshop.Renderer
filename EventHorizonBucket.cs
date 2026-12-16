@@ -115,6 +115,9 @@ public sealed class EventHorizonBucket
         RefreshInterval = TimeSpan.FromSeconds(intervalSeconds);
     }
 
+    /// <summary>Gets the stable identity of this bucket instance; distinct from its domain-defined name.</summary>
+    public Guid Id => _bucketId;
+
     /// <summary>Gets the domain-defined bucket name.</summary>
     public string Name { get; }
 
