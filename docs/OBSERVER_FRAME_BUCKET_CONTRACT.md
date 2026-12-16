@@ -57,7 +57,17 @@ A frame may contain multiple bucket records under one observer/source envelope. 
 - Empty command sets remain valid when intentionally produced. Empty output is not proof of successful source acquisition or completeness.
 - No-feasible-candidate and stale-observer/source outcomes remain explicit; policy composition must not silently fall back to an incompatible horizon cadence or lower-than-required fidelity.
 
-## Implemented provenance foundations\n\n**Implemented and tested:** `EventHorizon.Id` and `EventHorizonBucket.Id` supply stable instance identities distinct from their descriptive names. `EventHorizonBucketMembershipIndex.GetMembershipRevision(bucket)` supplies a per-index, per-bucket monotonic membership revision: add/remove advances the affected bucket; move advances both source and destination; no-op operations leave revisions unchanged. These revisions are deliberately scoped to one membership index and are not source/observer revisions or the bucket's refresh invalidation generation.\n\nFocused evidence: `EventHorizonBucketMembershipIndexTests.cs` verifies independent revision progression, move behavior, no-op stability, and distinct horizon IDs for equal names.\n\nThese primitives do not yet create an atomic snapshot across the membership index, coordinator, host preparation lifecycle, and `RenderFrame`. The immutable envelope remains unimplemented.\n\n## Policy composition status
+## Implemented provenance foundations
+
+**Implemented and tested:** `EventHorizon.Id` and `EventHorizonBucket.Id` supply stable instance identities distinct from their descriptive names. `EventHorizonBucketMembershipIndex.GetMembershipRevision(bucket)` supplies a per-index, per-bucket monotonic membership revision: add/remove advances the affected bucket; move advances both source and destination; no-op operations leave revisions unchanged. These revisions are deliberately scoped to one membership index and are not source/observer revisions or the bucket's refresh invalidation generation.
+
+**Also implemented and tested:** `EventHorizonBucketMembershipIndex.CaptureSnapshot(bucket)` captures the bucket's stable horizon/bucket identities, descriptive names, membership revision, and deterministically ordered member IDs under one index lock. The returned `EventHorizonBucketMembershipSnapshot` is immutable and remains stable after later membership changes. This closes the split-read race between separately asking for a revision and a member list within one index.
+
+Focused evidence: `EventHorizonBucketMembershipIndexTests.cs` verifies independent revision progression, move behavior, no-op stability, distinct horizon IDs for equal names, and snapshot identity/revision/member consistency plus read-only stability after later mutations.
+
+This snapshot is atomic only for one membership index and one bucket. It does not atomically capture coordinator observer state, bucket refresh state, host preparation lifecycle, or `RenderFrame`; the full immutable frame/bucket envelope remains unimplemented.
+
+## Policy composition status
 
 **Implemented and tested:** `ObserverRepresentationPipeline` composes the multidimensional `DeterministicRepresentationPolicy`, explicit `RepresentationCandidateTargetMap`, correctness floor, and existing `ObserverRepresentationCoordinator`.
 
