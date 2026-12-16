@@ -29,10 +29,14 @@ public sealed class EventHorizon
             throw new ArgumentOutOfRangeException(nameof(updatesPerSecond));
         }
 
+        Id = Guid.NewGuid();
         Name = name;
         MaximumDistance = maximumDistance;
         UpdatesPerSecond = updatesPerSecond;
     }
+
+    /// <summary>Gets the stable identity of this horizon instance; distinct from its descriptive name.</summary>
+    public Guid Id { get; }
 
     /// <summary>Gets the human-readable horizon name.</summary>
     public string Name { get; }
