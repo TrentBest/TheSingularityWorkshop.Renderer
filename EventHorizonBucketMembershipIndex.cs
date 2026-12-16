@@ -9,6 +9,8 @@ namespace TheSingularityWorkshop.Renderer;
 /// time by being tracked in separate indexes. Within one index, a member occupies at most one
 /// bucket; use <see cref="Move"/> to transfer it between horizons without duplicating membership.
 /// Membership operations invalidate only the bucket or buckets whose membership changed.
+/// Each bucket also receives an independent monotonic membership revision within this index;
+/// that revision is separate from source, observer, and refresh-invalidation generations.
 /// </remarks>
 public sealed class EventHorizonBucketMembershipIndex
 {
@@ -16,6 +18,7 @@ public sealed class EventHorizonBucketMembershipIndex
     private readonly Dictionary<string, EventHorizonBucket> _bucketByMember =
         new(StringComparer.Ordinal);
     private readonly Dictionary<EventHorizonBucket, SortedSet<string>> _membersByBucket = new();
+    private readonly Dictionary<EventHorizonBucket, long> _membershipRevisionByBucket = new();
 
     /// <summary>Adds a member to a bucket in this membership domain.</summary>
     /// <returns>False if the member already belongs to the supplied bucket.</returns>
@@ -38,8 +41,10 @@ public sealed class EventHorizonBucketMembershipIndex
                     $"Member '{memberId}' already belongs to bucket '{current.Name}'. Use Move to transfer it.");
             }
 
+            var nextRevision = NextMembershipRevisionUnderLock(bucket);
             _bucketByMember.Add(memberId, bucket);
             GetOrCreateMembersUnderLock(bucket).Add(memberId);
+            _membershipRevisionByBucket[bucket] = nextRevision;
             bucket.MarkDirty(BucketDirtyReason.MembershipChanged);
             return true;
         }
@@ -53,10 +58,13 @@ public sealed class EventHorizonBucketMembershipIndex
 
         lock (_gate)
         {
-            if (!_bucketByMember.Remove(memberId, out var bucket))
+            if (!_bucketByMember.TryGetValue(memberId, out var bucket))
                 return false;
 
+            var nextRevision = NextMembershipRevisionUnderLock(bucket);
+            _bucketByMember.Remove(memberId);
             _membersByBucket[bucket].Remove(memberId);
+            _membershipRevisionByBucket[bucket] = nextRevision;
             bucket.MarkDirty(BucketDirtyReason.MembershipChanged);
             return true;
         }
@@ -81,9 +89,16 @@ public sealed class EventHorizonBucketMembershipIndex
             if (ReferenceEquals(source, destination))
                 return false;
 
+            // Calculate both revisions before mutating membership so overflow cannot leave
+            // the transfer half-applied.
+            var sourceRevision = NextMembershipRevisionUnderLock(source);
+            var destinationRevision = NextMembershipRevisionUnderLock(destination);
+
             _membersByBucket[source].Remove(memberId);
             GetOrCreateMembersUnderLock(destination).Add(memberId);
             _bucketByMember[memberId] = destination;
+            _membershipRevisionByBucket[source] = sourceRevision;
+            _membershipRevisionByBucket[destination] = destinationRevision;
 
             source.MarkDirty(BucketDirtyReason.MembershipChanged);
             destination.MarkDirty(BucketDirtyReason.MembershipChanged);
@@ -112,11 +127,25 @@ public sealed class EventHorizonBucketMembershipIndex
         }
     }
 
+    /// <summary>
+    /// Gets the monotonic membership revision for a bucket in this index.
+    /// A bucket not yet observed by this index has revision zero.
+    /// </summary>
+    public long GetMembershipRevision(EventHorizonBucket bucket)
+    {
+        ArgumentNullException.ThrowIfNull(bucket);
+        lock (_gate)
+            return _membershipRevisionByBucket.GetValueOrDefault(bucket);
+    }
+
     /// <summary>Gets the number of tracked members in this membership domain.</summary>
     public int Count
     {
         get { lock (_gate) return _bucketByMember.Count; }
     }
+
+    private long NextMembershipRevisionUnderLock(EventHorizonBucket bucket) =>
+        checked(_membershipRevisionByBucket.GetValueOrDefault(bucket) + 1);
 
     private SortedSet<string> GetOrCreateMembersUnderLock(EventHorizonBucket bucket)
     {
