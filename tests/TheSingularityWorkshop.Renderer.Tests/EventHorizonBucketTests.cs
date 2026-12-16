@@ -247,6 +247,21 @@ public sealed class EventHorizonBucketTests
         Assert.Equal(1, far.Metrics.ReuseCount);
     }
 
+
+    [Fact]
+    public void BucketsExposeStableIdentityDistinctFromTheirNames()
+    {
+        var horizon = new EventHorizon("Near", 100, 30);
+        var first = new EventHorizonBucket("Geometry", horizon, 30);
+        var second = new EventHorizonBucket("Geometry", horizon, 30);
+
+        Assert.NotEqual(Guid.Empty, first.Id);
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(first.Name, second.Name);
+        Assert.True(first.TryBeginRefresh(Epoch, out var ticket));
+        Assert.Equal(first.Id, ticket.BucketId);
+    }
+
     private static EventHorizonBucket CreateBucket(string name, double updatesPerSecond) =>
         new(name, new EventHorizon("TestHorizon", 100, 1), updatesPerSecond);
 
