@@ -138,6 +138,29 @@ public sealed class EventHorizonBucketMembershipIndex
             return _membershipRevisionByBucket.GetValueOrDefault(bucket);
     }
 
+    /// <summary>
+    /// Captures the bucket's membership revision and deterministic member list under one lock.
+    /// The returned snapshot remains stable after subsequent membership changes.
+    /// </summary>
+    public EventHorizonBucketMembershipSnapshot CaptureSnapshot(EventHorizonBucket bucket)
+    {
+        ArgumentNullException.ThrowIfNull(bucket);
+
+        lock (_gate)
+        {
+            var members = _membersByBucket.TryGetValue(bucket, out var currentMembers)
+                ? currentMembers.ToArray()
+                : Array.Empty<string>();
+            return new EventHorizonBucketMembershipSnapshot(
+                bucket.Horizon.Id,
+                bucket.Horizon.Name,
+                bucket.Id,
+                bucket.Name,
+                _membershipRevisionByBucket.GetValueOrDefault(bucket),
+                members);
+        }
+    }
+
     /// <summary>Gets the number of tracked members in this membership domain.</summary>
     public int Count
     {
@@ -163,4 +186,45 @@ public sealed class EventHorizonBucketMembershipIndex
         if (string.IsNullOrWhiteSpace(memberId))
             throw new ArgumentException("A stable member identity is required.", nameof(memberId));
     }
+}
+
+
+/// <summary>
+/// An immutable, internally consistent snapshot of one bucket's membership generation.
+/// </summary>
+public sealed class EventHorizonBucketMembershipSnapshot
+{
+    internal EventHorizonBucketMembershipSnapshot(
+        Guid horizonId,
+        string horizonName,
+        Guid bucketId,
+        string bucketName,
+        long revision,
+        string[] members)
+    {
+        HorizonId = horizonId;
+        HorizonName = horizonName;
+        BucketId = bucketId;
+        BucketName = bucketName;
+        Revision = revision;
+        Members = Array.AsReadOnly(members);
+    }
+
+    /// <summary>Gets the stable identity of the containing Event Horizon instance.</summary>
+    public Guid HorizonId { get; }
+
+    /// <summary>Gets the descriptive name of the containing Event Horizon.</summary>
+    public string HorizonName { get; }
+
+    /// <summary>Gets the stable identity of the bucket instance.</summary>
+    public Guid BucketId { get; }
+
+    /// <summary>Gets the descriptive name of the bucket.</summary>
+    public string BucketName { get; }
+
+    /// <summary>Gets the per-index membership revision captured with <see cref="Members"/>.</summary>
+    public long Revision { get; }
+
+    /// <summary>Gets the deterministic, read-only member IDs for this exact revision.</summary>
+    public IReadOnlyList<string> Members { get; }
 }
