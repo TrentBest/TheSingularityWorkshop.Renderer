@@ -229,6 +229,36 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Equal(first.Name, second.Name);
     }
 
+    [Fact]
+    public void CapturedMembershipSnapshotKeepsRevisionAndMembersFromOneGeneration()
+    {
+        var bucket = Bucket("Population", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("cohort:1", bucket);
+        index.Add("cohort:2", bucket);
+
+        var snapshot = index.CaptureSnapshot(bucket);
+
+        Assert.Equal(bucket.Horizon.Id, snapshot.HorizonId);
+        Assert.Equal(bucket.Horizon.Name, snapshot.HorizonName);
+        Assert.Equal(bucket.Id, snapshot.BucketId);
+        Assert.Equal(bucket.Name, snapshot.BucketName);
+        Assert.Equal(2, snapshot.Revision);
+        Assert.Equal(new[] { "cohort:1", "cohort:2" }, snapshot.Members);
+
+        index.Remove("cohort:1");
+        index.Add("cohort:3", bucket);
+
+        Assert.Equal(2, snapshot.Revision);
+        Assert.Equal(new[] { "cohort:1", "cohort:2" }, snapshot.Members);
+        Assert.Equal(4, index.CaptureSnapshot(bucket).Revision);
+        Assert.Equal(new[] { "cohort:2", "cohort:3" }, index.CaptureSnapshot(bucket).Members);
+
+        var readOnlyMembers = Assert.IsAssignableFrom<IList<string>>(snapshot.Members);
+        Assert.True(readOnlyMembers.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => readOnlyMembers[0] = "cohort:mutated");
+    }
+
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
         new(name, new EventHorizon(horizon, 100, frequency), frequency);
 
