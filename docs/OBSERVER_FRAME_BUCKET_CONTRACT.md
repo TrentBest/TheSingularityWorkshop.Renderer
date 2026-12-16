@@ -1,6 +1,6 @@
 # Observer-to-frame bucket provenance contract
 
-**Status: design proposal — not a public API and not yet implemented.** This document records the consumer contract to validate before adding types or changing constructors. It responds to the incremental bucketed-image consumer requirements in Renderer issue #29 and Visualize issue #63.
+**Status: partially implemented foundations; immutable frame/bucket envelope remains a design proposal, not a public API.** Stable Event Horizon identity and per-index bucket membership revisions now exist. This document records the remaining consumer contract to validate before adding envelope types or changing constructors. It responds to the incremental bucketed-image consumer requirements in Renderer issue #29 and Visualize issue #63.
 
 ## Problem
 
@@ -57,7 +57,7 @@ A frame may contain multiple bucket records under one observer/source envelope. 
 - Empty command sets remain valid when intentionally produced. Empty output is not proof of successful source acquisition or completeness.
 - No-feasible-candidate and stale-observer/source outcomes remain explicit; policy composition must not silently fall back to an incompatible horizon cadence or lower-than-required fidelity.
 
-## Policy composition status
+## Implemented provenance foundations\n\n**Implemented and tested:** `EventHorizon.Id` supplies a stable identity distinct from its descriptive name. `EventHorizonBucket.Id` already supplies stable bucket-instance identity. `EventHorizonBucketMembershipIndex.GetMembershipRevision(bucket)` supplies a per-index, per-bucket monotonic membership revision: add/remove advances the affected bucket; move advances both source and destination; no-op operations leave revisions unchanged. These revisions are deliberately scoped to one membership index and are not source/observer revisions or the bucket's refresh invalidation generation.\n\nFocused evidence: `EventHorizonBucketMembershipIndexTests.cs` verifies independent revision progression, move behavior, no-op stability, and distinct horizon IDs for equal names.\n\nThese primitives do not yet create an atomic snapshot across the membership index, coordinator, host preparation lifecycle, and `RenderFrame`. The immutable envelope remains unimplemented.\n\n## Policy composition status
 
 **Implemented and tested:** `ObserverRepresentationPipeline` composes the multidimensional `DeterministicRepresentationPolicy`, explicit `RepresentationCandidateTargetMap`, correctness floor, and existing `ObserverRepresentationCoordinator`.
 
@@ -89,7 +89,7 @@ This closes the **policy-composition** gate only. It does not close the separate
 
 ## Consumer and narrative proof
 
-Visualize should consume the immutable batch as data and decide how each bucket is assembled and cached; it must not reconstruct Renderer classifications from command order. StoryBuilder's observatory can expose two observers looking at one authoritative source revision, then show one bucket refreshing while another is validly reused. Until the batch contract is implemented, the experience must continue to show horizon/bucket decisions from coordinator traces and describe `RenderFrame` only as the source-provenanced command snapshot.
+Visualize should consume the immutable batch as data and decide how each bucket is assembled and cached; it must not reconstruct Renderer classifications from command order. StoryBuilder's observatory can expose two observers looking at one authoritative source revision, then show one bucket refreshing while another is validly reused. Until the batch contract is implemented, the experience must continue to show horizon/bucket decisions from coordinator traces and describe `RenderFrame` only as the source-provenanced command snapshot. The new stable horizon and membership revision values may be shown as provenance primitives, but must not be presented as proof of an atomically accepted frame/bucket batch.
 
 ## References
 
