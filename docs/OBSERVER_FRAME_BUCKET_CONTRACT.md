@@ -57,18 +57,22 @@ A frame may contain multiple bucket records under one observer/source envelope. 
 - Empty command sets remain valid when intentionally produced. Empty output is not proof of successful source acquisition or completeness.
 - No-feasible-candidate and stale-observer/source outcomes remain explicit; policy composition must not silently fall back to an incompatible horizon cadence or lower-than-required fidelity.
 
-## Policy composition gate
+## Policy composition status
 
-The distance-based `ObserverRepresentationPolicy` and the multidimensional `DeterministicRepresentationPolicy` are both implemented and separately tested. Their composition is not implemented. Before connecting them to the coordinator, specify and test:
+**Implemented and tested:** `ObserverRepresentationPipeline` composes the multidimensional `DeterministicRepresentationPolicy`, explicit `RepresentationCandidateTargetMap`, correctness floor, and existing `ObserverRepresentationCoordinator`.
 
-- how candidate ranking is constrained by the distance-selected horizon and its available buckets;
-- how component-wise minimum fidelity is preserved;
-- what happens when no candidate satisfies all required dimensions and independent resource budgets;
-- how interaction/hazard intent can promote detail without selecting an incompatible bucket cadence;
-- how hysteresis applies to the baseline while correctness floors may promote immediately;
-- how stale source/observer inputs are rejected before FSM refresh/reuse is reported.
+The current pipeline performs the following fail-closed preflight before coordinator mutation:
 
-Do not implement a second scheduler. The composed result must flow through the existing coordinator, bucket freshness/cadence, and FSM-backed refresh path.
+- validates the host-supplied observer identity/kind/revision and source identity/revision against the observation;
+- snapshots the offered candidate set and validates complete target-map coverage against that exact snapshot;
+- selects a feasible candidate against component-wise minimum fidelity and independent resource budgets;
+- returns an explicit no-selection result without invoking the coordinator when no candidate is feasible;
+- promotes the mapped candidate target with the domain correctness floor;
+- passes the candidate's required update cadence to the coordinator as a hard bucket gate, while the coordinator retains responsibility for distance-selected horizon policy and its configured representation baseline.
+
+Focused evidence lives in `ObserverRepresentationPipelineTests.cs` and `DeterministicRepresentationPolicyTests.cs`; the source-backed traceability entry is in `THEORY_IMPLEMENTATION_MAP.md`.
+
+This closes the **policy-composition** gate only. It does not close the separate observer-to-frame bucket-envelope contract below. The pipeline does not prepare resources, schedule work, publish frames, own authoritative state, or claim that a refresh ticket is a completed representation. Do not implement a second scheduler: composition continues through the existing coordinator, bucket freshness/cadence, and FSM-backed refresh path.
 
 ## Acceptance tests before public API
 
