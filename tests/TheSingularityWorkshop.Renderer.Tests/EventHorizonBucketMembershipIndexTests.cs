@@ -190,6 +190,45 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Equal(new[] { "cohort:1", "cohort:2" }, index.GetMembers(bucket));
     }
 
+
+    [Fact]
+    public void MembershipRevisionAdvancesOnlyForBucketsWhoseMembershipChanges()
+    {
+        var near = Bucket("Zombies", "Near", 30);
+        var far = Bucket("Zombies", "Far", 1);
+        var unrelated = Bucket("Environment", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+
+        Assert.Equal(0, index.GetMembershipRevision(near));
+        Assert.Equal(0, index.GetMembershipRevision(far));
+        Assert.True(index.Add("cohort:1", near));
+        Assert.Equal(1, index.GetMembershipRevision(near));
+        Assert.Equal(0, index.GetMembershipRevision(far));
+
+        Assert.False(index.Add("cohort:1", near));
+        Assert.Equal(1, index.GetMembershipRevision(near));
+
+        Assert.True(index.Move("cohort:1", far));
+        Assert.Equal(2, index.GetMembershipRevision(near));
+        Assert.Equal(1, index.GetMembershipRevision(far));
+        Assert.Equal(0, index.GetMembershipRevision(unrelated));
+
+        Assert.True(index.Remove("cohort:1"));
+        Assert.Equal(2, index.GetMembershipRevision(far));
+        Assert.Equal(2, index.GetMembershipRevision(near));
+    }
+
+    [Fact]
+    public void EventHorizonsHaveStableIdentityDistinctFromTheirNames()
+    {
+        var first = new EventHorizon("Near", 10, 30);
+        var second = new EventHorizon("Near", 10, 30);
+
+        Assert.NotEqual(Guid.Empty, first.Id);
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(first.Name, second.Name);
+    }
+
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
         new(name, new EventHorizon(horizon, 100, frequency), frequency);
 
