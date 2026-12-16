@@ -130,6 +130,40 @@ public sealed class EventHorizonBucket
     /// <summary>Gets the derived minimum interval between scheduled refreshes.</summary>
     public TimeSpan RefreshInterval { get; }
 
+    /// <summary>
+    /// Captures one internally consistent diagnostic snapshot of this bucket's identity,
+    /// freshness state, invalidation generation, cadence, and metrics.
+    /// </summary>
+    public EventHorizonBucketStateSnapshot CaptureStateSnapshot()
+    {
+        lock (_gate)
+        {
+            return new EventHorizonBucketStateSnapshot(
+                Horizon.Id,
+                Horizon.Name,
+                _bucketId,
+                Name,
+                UpdatesPerSecond,
+                RefreshInterval,
+                _sourceRevision,
+                _cachedSourceRevision,
+                _invalidationGeneration,
+                _dirtyReasons,
+                _hasValidRepresentation && _dirtyReasons == BucketDirtyReason.None,
+                _lastRefreshAt,
+                new EventHorizonBucketMetrics(
+                    _refreshChecks,
+                    _refreshDueChecks,
+                    _refreshNotDueChecks,
+                    _refreshAttempts,
+                    _acceptedRefreshes,
+                    _rejectedRefreshes,
+                    _invalidations,
+                    _reuseCount,
+                    _observedInvalidationReasons));
+        }
+    }
+
     /// <summary>Gets the current reasons that prevent cached output from being reused.</summary>
     public BucketDirtyReason DirtyReasons
     {
@@ -322,4 +356,68 @@ public sealed class EventHorizonBucket
 
         return due;
     }
+}
+
+
+/// <summary>
+/// An immutable, internally consistent diagnostic snapshot of one Event Horizon bucket.
+/// </summary>
+public sealed record EventHorizonBucketStateSnapshot
+{
+    internal EventHorizonBucketStateSnapshot(
+        Guid horizonId,
+        string horizonName,
+        Guid bucketId,
+        string bucketName,
+        double updatesPerSecond,
+        TimeSpan refreshInterval,
+        long sourceRevision,
+        long cachedSourceRevision,
+        long invalidationGeneration,
+        BucketDirtyReason dirtyReasons,
+        bool hasValidRepresentation,
+        DateTimeOffset? lastRefreshAt,
+        EventHorizonBucketMetrics metrics)
+    {
+        HorizonId = horizonId;
+        HorizonName = horizonName;
+        BucketId = bucketId;
+        BucketName = bucketName;
+        UpdatesPerSecond = updatesPerSecond;
+        RefreshInterval = refreshInterval;
+        SourceRevision = sourceRevision;
+        CachedSourceRevision = cachedSourceRevision;
+        InvalidationGeneration = invalidationGeneration;
+        DirtyReasons = dirtyReasons;
+        HasValidRepresentation = hasValidRepresentation;
+        LastRefreshAt = lastRefreshAt;
+        Metrics = metrics;
+    }
+
+    /// <summary>Gets the stable identity of the containing Event Horizon.</summary>
+    public Guid HorizonId { get; }
+    /// <summary>Gets the descriptive name of the containing Event Horizon.</summary>
+    public string HorizonName { get; }
+    /// <summary>Gets the stable identity of this bucket instance.</summary>
+    public Guid BucketId { get; }
+    /// <summary>Gets the descriptive name of this bucket.</summary>
+    public string BucketName { get; }
+    /// <summary>Gets the configured preferred refresh frequency.</summary>
+    public double UpdatesPerSecond { get; }
+    /// <summary>Gets the configured minimum refresh interval.</summary>
+    public TimeSpan RefreshInterval { get; }
+    /// <summary>Gets the latest authoritative source revision observed by this bucket.</summary>
+    public long SourceRevision { get; }
+    /// <summary>Gets the source revision represented by the last accepted refresh.</summary>
+    public long CachedSourceRevision { get; }
+    /// <summary>Gets the generation used to reject stale refresh completions.</summary>
+    public long InvalidationGeneration { get; }
+    /// <summary>Gets the current invalidation reasons.</summary>
+    public BucketDirtyReason DirtyReasons { get; }
+    /// <summary>Gets whether the cached representation is currently valid.</summary>
+    public bool HasValidRepresentation { get; }
+    /// <summary>Gets when the last refresh was accepted, if any.</summary>
+    public DateTimeOffset? LastRefreshAt { get; }
+    /// <summary>Gets the counters captured with this state.</summary>
+    public EventHorizonBucketMetrics Metrics { get; }
 }
