@@ -67,6 +67,10 @@ Focused evidence: `EventHorizonBucketMembershipIndexTests.cs` verifies independe
 
 This snapshot is atomic only for one membership index and one bucket. It does not atomically capture coordinator observer state, bucket refresh state, host preparation lifecycle, or `RenderFrame`; the full immutable frame/bucket envelope remains unimplemented.
 
+**Also implemented and tested:** `EventHorizonBucket.CaptureStateSnapshot()` captures one bucket's stable horizon/bucket identities, configured cadence, current and cached source revisions, invalidation generation, dirty reasons, cache-validity flag, last accepted refresh time, and diagnostic counters under the bucket's own lock. This gives diagnostics and downstream correlation a coherent bucket-state observation instead of requiring several independently timed property reads. The snapshot is immutable and remains unchanged as the bucket later advances.
+
+The membership snapshot and bucket-state snapshot are intentionally separate consistency domains: the membership index lock and bucket state lock are not acquired as one transaction. A consumer must not combine them and claim a cross-domain atomic frame/evaluation. Neither snapshot captures observer state, host preparation lifecycle, or `RenderFrame`; the full immutable frame/bucket envelope remains unimplemented.
+
 ## Policy composition status
 
 **Implemented and tested:** `ObserverRepresentationPipeline` composes the multidimensional `DeterministicRepresentationPolicy`, explicit `RepresentationCandidateTargetMap`, correctness floor, and existing `ObserverRepresentationCoordinator`.
