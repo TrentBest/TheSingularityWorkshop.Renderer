@@ -262,6 +262,50 @@ public sealed class EventHorizonBucketTests
         Assert.Equal(first.Id, ticket.BucketId);
     }
 
+    [Fact]
+    public void CapturedStateSnapshotKeepsFreshnessGenerationAndMetricsFromOneMoment()
+    {
+        var horizon = new EventHorizon("Near", 100, 30);
+        var bucket = new EventHorizonBucket("Geometry", horizon, 30);
+        bucket.SetSourceRevision(7);
+        Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
+        Assert.True(bucket.TryCompleteRefresh(ticket, Epoch.AddMilliseconds(1)));
+        Assert.True(bucket.TryRecordReuse());
+
+        var captured = bucket.CaptureStateSnapshot();
+
+        Assert.Equal(horizon.Id, captured.HorizonId);
+        Assert.Equal(horizon.Name, captured.HorizonName);
+        Assert.Equal(bucket.Id, captured.BucketId);
+        Assert.Equal(bucket.Name, captured.BucketName);
+        Assert.Equal(30, captured.UpdatesPerSecond);
+        Assert.Equal(TimeSpan.FromSeconds(1d / 30), captured.RefreshInterval);
+        Assert.Equal(7, captured.SourceRevision);
+        Assert.Equal(7, captured.CachedSourceRevision);
+        Assert.Equal(2, captured.InvalidationGeneration);
+        Assert.Equal(BucketDirtyReason.None, captured.DirtyReasons);
+        Assert.True(captured.HasValidRepresentation);
+        Assert.Equal(Epoch.AddMilliseconds(1), captured.LastRefreshAt);
+        Assert.Equal(1, captured.Metrics.RefreshAttempts);
+        Assert.Equal(1, captured.Metrics.AcceptedRefreshes);
+        Assert.Equal(1, captured.Metrics.ReuseCount);
+
+        bucket.SetSourceRevision(8);
+        bucket.MarkDirty(BucketDirtyReason.ResourceChanged);
+        var later = bucket.CaptureStateSnapshot();
+
+        Assert.Equal(7, captured.SourceRevision);
+        Assert.Equal(7, captured.CachedSourceRevision);
+        Assert.Equal(2, captured.InvalidationGeneration);
+        Assert.True(captured.HasValidRepresentation);
+        Assert.Equal(8, later.SourceRevision);
+        Assert.Equal(7, later.CachedSourceRevision);
+        Assert.Equal(4, later.InvalidationGeneration);
+        Assert.Equal(BucketDirtyReason.SourceChanged | BucketDirtyReason.ResourceChanged, later.DirtyReasons);
+        Assert.False(later.HasValidRepresentation);
+        Assert.Equal(3, later.Metrics.Invalidations);
+    }
+
     private static EventHorizonBucket CreateBucket(string name, double updatesPerSecond) =>
         new(name, new EventHorizon("TestHorizon", 100, 1), updatesPerSecond);
 
