@@ -198,6 +198,29 @@ public sealed class EventHorizonBucketMembershipIndex
         }
     }
 
+    /// <summary>
+    /// Captures membership and bucket-state diagnostics while holding the membership-index
+    /// lock across both snapshots. Membership cannot change while the bucket state is captured.
+    /// </summary>
+    /// <param name="bucket">The bucket to inspect.</param>
+    /// <returns>A stable composite snapshot of one membership generation and one bucket state.</returns>
+    /// <remarks>
+    /// The lock order is membership index then bucket, matching membership mutation and refresh
+    /// acceptance. The snapshot does not include observer state, other indexes, host preparation,
+    /// or frame publication.
+    /// </remarks>
+    public EventHorizonBucketDiagnosticSnapshot CaptureDiagnosticSnapshot(EventHorizonBucket bucket)
+    {
+        ArgumentNullException.ThrowIfNull(bucket);
+
+        lock (_gate)
+        {
+            var membership = CaptureSnapshot(bucket);
+            var state = bucket.CaptureStateSnapshot();
+            return new EventHorizonBucketDiagnosticSnapshot(membership, state);
+        }
+    }
+
     /// <summary>Gets the number of tracked members in this membership domain.</summary>
     public int Count
     {
