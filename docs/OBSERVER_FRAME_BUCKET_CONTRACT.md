@@ -21,6 +21,22 @@ A consumer receiving only `RenderFrame` cannot recover which observer evaluation
 
 Renderer must not depend on Visualize, GUI, GUI.SVG, WPF, browser APIs, Unity, FSM_COS, or a graphics API. This contract carries no pixels, GPU handles, panel layout, shader/material semantics, or resource lifetime.
 
+## Atomic publication authority: required design boundary
+
+The multi-bucket acceptance operation cannot be implemented correctly by composing the existing per-index locks after the fact. Capturing index A and then index B is not one transaction: either index may change while the other is being captured, and rechecking both revisions still leaves a race between the final recheck and publication. A lock held by one membership index cannot prove freshness for another index, the authoritative source, or the observer.
+
+The publication authority therefore belongs to the Experience/host, which already owns authoritative source state, observer revisions, and the preparation lifecycle. Before Renderer adds a public batch-acceptance API, the host contract must provide one serialized acceptance/commit boundary that:
+
+1. Validates the frame's exact source identity, numeric revision, and optional source-native revision token against the authoritative source generation.
+2. Validates the frame's observer identity and revision against the observer state used to cover the frame.
+3. Validates every bucket record against the exact membership-index identity, horizon/bucket identity, and membership revision captured for that record.
+4. Confirms every prepared output belongs to the still-current preparation attempt and that its disposition is publishable.
+5. Makes the accepted batch visible as one publication decision, or rejects the whole batch without exposing a partially accepted result.
+
+All mutations that can invalidate those generations must participate in the same host-owned serialization authority (or an equivalent source-owned lease/transaction protocol). If membership indexes remain independently mutable outside that authority, the host cannot honestly claim cross-index atomic publication. Renderer must not pretend otherwise by acquiring several private locks in an arbitrary order, by validating snapshots sequentially, or by invoking host callbacks while holding Renderer locks.
+
+Renderer's role in this boundary is to provide immutable, structurally validated batch data and opaque generation tokens, plus narrow per-index freshness primitives where useful. It does not own the global commit lock, authoritative world/observer state, preparation scheduling, or publication side effects. The exact host transaction/lease API remains an integration design decision and must be demonstrated by concurrency tests before Renderer exposes a public batch-acceptance surface.
+
 ## Proposed shape: one frame plus bucket records
 
 Prefer a companion immutable batch/envelope over adding presentation and scheduling metadata directly to every draw command:
