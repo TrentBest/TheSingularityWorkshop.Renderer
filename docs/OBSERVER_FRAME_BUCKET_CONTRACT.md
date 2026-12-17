@@ -65,7 +65,9 @@ A frame may contain multiple bucket records under one observer/source envelope. 
 
 Focused evidence: `EventHorizonBucketMembershipIndexTests.cs` verifies independent revision progression, move behavior, no-op stability, distinct horizon IDs for equal names, and snapshot identity/revision/member consistency plus read-only stability after later mutations.
 
-This snapshot is atomic only for one membership index and one bucket. It does not atomically capture coordinator observer state, bucket refresh state, host preparation lifecycle, or `RenderFrame`; the full immutable frame/bucket envelope remains unimplemented.
+This membership snapshot is atomic only for one membership index and one bucket. The separate bucket-state snapshot is atomic only for that bucket. To avoid racing those two reads, `EventHorizonBucketMembershipIndex.CaptureDiagnosticSnapshot(bucket)` now captures both under the membership-index lock (which remains held while the bucket state lock is acquired) and returns an immutable `EventHorizonBucketDiagnosticSnapshot`. This gives a coherent membership generation plus bucket freshness/metrics observation for one bucket; later membership or bucket changes do not mutate it. The lock order is index then bucket, matching membership mutation and the membership-fenced refresh acceptance path.
+
+The composite diagnostic snapshot still does not capture coordinator observer state, other membership indexes, host preparation lifecycle, or `RenderFrame`; the full immutable frame/bucket envelope remains unimplemented.
 
 **Also implemented and tested:** `EventHorizonBucket.CaptureStateSnapshot()` captures one bucket's stable horizon/bucket identities, configured cadence, current and cached source revisions, invalidation generation, dirty reasons, cache-validity flag, last accepted refresh time, and diagnostic counters under the bucket's own lock. This gives diagnostics and downstream correlation a coherent bucket-state observation instead of requiring several independently timed property reads. The snapshot is immutable and remains unchanged as the bucket later advances.
 
