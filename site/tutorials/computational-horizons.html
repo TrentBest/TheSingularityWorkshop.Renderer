@@ -38,9 +38,20 @@ for (var i = 0; i < count; i++)
     var admission = admissions[i];
     if (admission.CanReuseCachedRepresentation) continue;
     if (admission.RequiresRetry) continue;
-    Prepare(admission.Bucket, admission.Members, admission.RefreshTicket!.Value);
+
+    // Keep this exact snapshot with the prepared candidate.
+    var cohort = admission.MembershipSnapshot!;
+    var ticket = admission.RefreshTicket!.Value;
+    var candidate = Prepare(admission.Bucket, cohort.Members, ticket);
+
+    // Accept only if membership and the bucket ticket are both still current.
+    if (membership.TryCompleteRefresh(
+        admission.Bucket, cohort, ticket, completedAt))
+    {
+        PublishPreparedBucket(candidate);
+    }
 }</code></pre>
-<p>In this example, a dirty Geometry bucket can open its cohort manifest while unchanged Motion and Population buckets remain cached. A membership change invalidates an in-flight ticket, preventing a stale snapshot from publishing. The scheduler still checks the supplied bucket collection; the host supplies relevant buckets and owns preparation.</p>
+<p>In this example, a dirty Geometry bucket can open its cohort manifest while unchanged Motion and Population buckets remain cached. A due admission carries the exact immutable membership snapshot that produced <code>Members</code>, together with its refresh ticket. The host retains that same snapshot through preparation and passes it unchanged to <code>TryCompleteRefresh</code>; it must not re-read or reconstruct membership after preparation. If membership changes before acceptance, the membership revision fence rejects the candidate. The scheduler still checks the supplied bucket collection; the host supplies relevant buckets, owns preparation, and publishes only accepted output.</p>
 <p>This is a deterministic executable admission primitive, not yet a connected population scheduler or a measured speedup. The next benchmark must compare bucket checks, member snapshots, allocations, and preparation against an always-enumerate baseline.</p>
 <div class="callout"><strong>Correctness guardrail:</strong> distant does not mean invisible; occlusion is a separate conservative signal. Invalid visibility input retains the subject. Interaction or hazard requirements may promote a distant subject above its distance-selected baseline.</div>
 <h2>Source and evidence</h2><ul><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/ObserverRepresentationPolicy.cs">ObserverRepresentationPolicy.cs</a> — squared-distance gate and distance-based representation policy.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/ObserverRepresentationPolicyTests.cs">ObserverRepresentationPolicyTests.cs</a> — threshold, duplicate-boundary, far-fallback, and invalid-input regressions.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/EventHorizonBucket.cs">EventHorizonBucket.cs</a> — refresh tickets, cadence, validity, reuse and invalidation state.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/EventHorizonBucketWorkScheduler.cs">EventHorizonBucketWorkScheduler.cs</a> and <a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/EventHorizonBucketWorkSchedulerTests.cs">its tests</a> — bucket admission before member enumeration, with the exact cohort snapshot carried to completion.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/EventHorizonBucketMembershipIndex.cs">EventHorizonBucketMembershipIndex.cs</a> — index/bucket identity and revision-fenced refresh acceptance.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/BENCHMARKING.md">Benchmarking plan</a> — explicit next measurement; no speedup claimed yet.</li><li><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/60#issuecomment-7684534999">Visualize adapter contract request</a> — per-part identity and retained-image preservation.</li></ul>
