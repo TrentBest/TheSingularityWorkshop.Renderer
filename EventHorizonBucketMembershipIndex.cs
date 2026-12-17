@@ -161,6 +161,43 @@ public sealed class EventHorizonBucketMembershipIndex
         }
     }
 
+    /// <summary>
+    /// Accepts a completed bucket refresh only while the membership generation used to prepare it
+    /// is still current. The membership revision check and bucket completion gate execute while
+    /// holding this index's lock, so Add, Remove, and Move cannot change membership between them.
+    /// </summary>
+    /// <param name="bucket">The bucket whose prepared output is being accepted.</param>
+    /// <param name="expectedMembershipRevision">The revision captured when preparation began.</param>
+    /// <param name="ticket">The bucket refresh ticket issued before preparation.</param>
+    /// <param name="completedAt">The time at which preparation completed.</param>
+    /// <returns>True only when both membership and bucket refresh generations are current.</returns>
+    /// <remarks>
+    /// This gate is atomic only for this membership index and the supplied bucket. It does not
+    /// validate observer state, other membership indexes, host preparation ownership, or frame
+    /// publication. Lock ordering is index then bucket, matching membership mutation paths.
+    /// </remarks>
+    public bool TryCompleteRefresh(
+        EventHorizonBucket bucket,
+        long expectedMembershipRevision,
+        BucketRefreshTicket ticket,
+        DateTimeOffset completedAt)
+    {
+        ArgumentNullException.ThrowIfNull(bucket);
+        if (expectedMembershipRevision < 0)
+            throw new ArgumentOutOfRangeException(nameof(expectedMembershipRevision));
+
+        lock (_gate)
+        {
+            if (_membershipRevisionByBucket.GetValueOrDefault(bucket) != expectedMembershipRevision)
+            {
+                bucket.RecordRejectedRefresh();
+                return false;
+            }
+
+            return bucket.TryCompleteRefresh(ticket, completedAt);
+        }
+    }
+
     /// <summary>Gets the number of tracked members in this membership domain.</summary>
     public int Count
     {
