@@ -7,7 +7,9 @@ namespace TheSingularityWorkshop.Renderer;
 /// Hosts call this once for the buckets belonging to one selected horizon and visual domain.
 /// The caller supplies reusable input and output buffers. Each bucket performs one cadence/validity
 /// check. A valid, not-due bucket reports cache reuse without enumerating or copying its members.
-/// Only buckets that issue a refresh ticket produce a membership snapshot for preparation.
+Only buckets that issue a refresh ticket produce an immutable membership snapshot for preparation;
+/// the admission carries that exact snapshot alongside its member list and refresh ticket so the
+/// host can pass the same generation to the membership-fenced completion gate.
 ///
 /// This avoids repeating per-member policy and preparation decisions merely to discover that a
 /// cohort is not due. It does not eliminate the host's cost of discovering the relevant buckets,
@@ -17,7 +19,7 @@ namespace TheSingularityWorkshop.Renderer;
 public sealed class EventHorizonBucketWorkScheduler
 {
     /// <summary>
-    /// Checks each supplied bucket once and snapshots members only for buckets whose refresh is due.
+    /// Checks each supplied bucket once and captures membership snapshots only for buckets whose refresh is due.
     /// </summary>
     /// <param name="horizon">The single Event Horizon whose buckets are being admitted.</param>
     /// <param name="buckets">The visual-domain buckets belonging to that horizon.</param>
@@ -67,8 +69,9 @@ public sealed class EventHorizonBucketWorkScheduler
             var bucket = buckets[i];
             if (bucket.TryBeginRefresh(now, out var ticket))
             {
-                // The membership snapshot is intentionally taken only after the bucket admits
-                // work. A concurrent membership change dirties the bucket and invalidates ticket.
+                // Capture the exact cohort and revision together after the bucket admits work.
+                // A membership change before capture invalidates the ticket; a change after capture
+                // is rejected by the membership-fenced completion gate.
                 var membershipSnapshot = membership.CaptureSnapshot(bucket);
                 destination[i] = new EventHorizonBucketWorkAdmission(
                     bucket,
