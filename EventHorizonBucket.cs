@@ -341,6 +341,14 @@ public sealed class EventHorizonBucket
         }
     }
 
+    /// <summary>Records a refresh rejected by a membership-generation acceptance gate.</summary>
+    /// <remarks>The caller must hold the owning membership-index lock before calling this method.</remarks>
+    internal void RecordRejectedRefresh()
+    {
+        lock (_gate)
+            _rejectedRefreshes++;
+    }
+
     private bool IsRefreshDueUnderLock(DateTimeOffset now)
     {
         _refreshChecks++;
