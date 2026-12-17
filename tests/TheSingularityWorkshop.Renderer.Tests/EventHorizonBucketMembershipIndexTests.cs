@@ -259,6 +259,56 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Throws<NotSupportedException>(() => readOnlyMembers[0] = "cohort:mutated");
     }
 
+    [Fact]
+    public void RefreshAcceptanceRequiresTheMembershipRevisionUsedForPreparation()
+    {
+        var bucket = Bucket("Population", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("cohort:1", bucket);
+        bucket.SetSourceRevision(4);
+        Assert.True(bucket.TryBeginRefresh(Epoch, out var initialTicket));
+        Assert.True(index.TryCompleteRefresh(bucket, 1, initialTicket, Epoch.AddMilliseconds(1)));
+
+        bucket.SetSourceRevision(5);
+        var refreshAt = Epoch.AddSeconds(1);
+        Assert.True(bucket.TryBeginRefresh(refreshAt, out var ticket));
+        var preparationMembership = index.CaptureSnapshot(bucket);
+        Assert.Equal(1, preparationMembership.Revision);
+
+        index.Add("cohort:2", bucket);
+
+        Assert.False(index.TryCompleteRefresh(
+            bucket,
+            preparationMembership.Revision,
+            ticket,
+            refreshAt.AddMilliseconds(1)));
+
+        var state = bucket.CaptureStateSnapshot();
+        Assert.Equal(4, state.CachedSourceRevision);
+        Assert.Equal(5, state.SourceRevision);
+        Assert.False(state.HasValidRepresentation);
+        Assert.Equal(1, state.Metrics.AcceptedRefreshes);
+        Assert.Equal(1, state.Metrics.RejectedRefreshes);
+        Assert.Equal(2, index.GetMembershipRevision(bucket));
+    }
+
+    [Fact]
+    public void RefreshAcceptanceSucceedsWhenMembershipRevisionRemainsCurrent()
+    {
+        var bucket = Bucket("Geometry", "Near", 30);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("tree:42", bucket);
+        bucket.SetSourceRevision(12);
+        Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
+        var membership = index.CaptureSnapshot(bucket);
+
+        Assert.True(index.TryCompleteRefresh(bucket, membership.Revision, ticket, Epoch.AddMilliseconds(1)));
+        Assert.True(bucket.HasValidRepresentation);
+        Assert.Equal(12, bucket.CachedSourceRevision);
+        Assert.Equal(1, bucket.Metrics.AcceptedRefreshes);
+        Assert.Equal(0, bucket.Metrics.RejectedRefreshes);
+    }
+
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
         new(name, new EventHorizon(horizon, 100, frequency), frequency);
 
