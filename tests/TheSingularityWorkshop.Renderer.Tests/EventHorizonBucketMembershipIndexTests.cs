@@ -266,8 +266,9 @@ public sealed class EventHorizonBucketMembershipIndexTests
         var index = new EventHorizonBucketMembershipIndex();
         index.Add("cohort:1", bucket);
         bucket.SetSourceRevision(4);
+        var initialMembership = index.CaptureSnapshot(bucket);
         Assert.True(bucket.TryBeginRefresh(Epoch, out var initialTicket));
-        Assert.True(index.TryCompleteRefresh(bucket, 1, initialTicket, Epoch.AddMilliseconds(1)));
+        Assert.True(index.TryCompleteRefresh(bucket, initialMembership, initialTicket, Epoch.AddMilliseconds(1)));
 
         bucket.SetSourceRevision(5);
         var refreshAt = Epoch.AddSeconds(1);
@@ -279,7 +280,7 @@ public sealed class EventHorizonBucketMembershipIndexTests
 
         Assert.False(index.TryCompleteRefresh(
             bucket,
-            preparationMembership.Revision,
+            preparationMembership,
             ticket,
             refreshAt.AddMilliseconds(1)));
 
@@ -302,7 +303,7 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
         var membership = index.CaptureSnapshot(bucket);
 
-        Assert.True(index.TryCompleteRefresh(bucket, membership.Revision, ticket, Epoch.AddMilliseconds(1)));
+        Assert.True(index.TryCompleteRefresh(bucket, membership, ticket, Epoch.AddMilliseconds(1)));
         Assert.True(bucket.HasValidRepresentation);
         Assert.Equal(12, bucket.CachedSourceRevision);
         Assert.Equal(1, bucket.Metrics.AcceptedRefreshes);
@@ -344,6 +345,29 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Equal(18, later.State.SourceRevision);
         Assert.Equal(17, later.State.CachedSourceRevision);
         Assert.False(later.State.HasValidRepresentation);
+    }
+
+    [Fact]
+    public void RefreshAcceptanceRejectsMembershipSnapshotsFromAnotherIndexOrBucket()
+    {
+        var bucket = Bucket("Population", "Far", 1);
+        var otherBucket = Bucket("Population", "Far", 1);
+        var firstIndex = new EventHorizonBucketMembershipIndex();
+        var secondIndex = new EventHorizonBucketMembershipIndex();
+        firstIndex.Add("cohort:first", bucket);
+        secondIndex.Add("cohort:second", bucket);
+        firstIndex.Add("cohort:other-bucket", otherBucket);
+        bucket.SetSourceRevision(3);
+        Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
+
+        var foreignIndexSnapshot = secondIndex.CaptureSnapshot(bucket);
+        var foreignBucketSnapshot = firstIndex.CaptureSnapshot(otherBucket);
+
+        Assert.False(firstIndex.TryCompleteRefresh(bucket, foreignIndexSnapshot, ticket, Epoch.AddMilliseconds(1)));
+        Assert.False(firstIndex.TryCompleteRefresh(bucket, foreignBucketSnapshot, ticket, Epoch.AddMilliseconds(1)));
+        Assert.False(bucket.HasValidRepresentation);
+        Assert.Equal(2, bucket.Metrics.RejectedRefreshes);
+        Assert.Equal(0, bucket.Metrics.AcceptedRefreshes);
     }
 
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
