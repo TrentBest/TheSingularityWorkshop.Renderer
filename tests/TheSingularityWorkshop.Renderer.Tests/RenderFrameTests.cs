@@ -96,6 +96,32 @@ public sealed class RenderFrameTests
     }
 
     [Fact]
+    public void LegacyFrameConstructorLeavesObserverProvenanceAbsent()
+    {
+        var frame = new RenderFrame(CreateView(), new[] { CreateCommand(10) });
+
+        Assert.False(frame.HasObserverProvenance);
+        Assert.Null(frame.ObserverId);
+        Assert.Equal(0, frame.ObserverRevision);
+    }
+
+    [Fact]
+    public void SourceOnlyFrameConstructorLeavesObserverProvenanceAbsent()
+    {
+        var frame = new RenderFrame(
+            CreateView(),
+            new[] { CreateCommand(10) },
+            "city-scene",
+            42,
+            "city-revision:42");
+
+        Assert.True(frame.HasSourceProvenance);
+        Assert.False(frame.HasObserverProvenance);
+        Assert.Null(frame.ObserverId);
+        Assert.Equal(0, frame.ObserverRevision);
+    }
+
+    [Fact]
     public void CapturesSourceAndObserverProvenanceTogether()
     {
         var frame = new RenderFrame(
