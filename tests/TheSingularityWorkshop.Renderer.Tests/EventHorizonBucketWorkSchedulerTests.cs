@@ -70,6 +70,27 @@ public sealed class EventHorizonBucketWorkSchedulerTests
     }
 
     [Fact]
+    public void DueAdmissionSnapshotCanFenceSuccessfulRefreshAcceptance()
+    {
+        var horizon = new EventHorizon("Far", 10_000, 1);
+        var bucket = new EventHorizonBucket("Population", horizon, 1);
+        var membership = new EventHorizonBucketMembershipIndex();
+        membership.Add("cohort:1", bucket);
+        var output = new EventHorizonBucketWorkAdmission[1];
+
+        Assert.Equal(1, new EventHorizonBucketWorkScheduler()
+            .Admit(horizon, [bucket], membership, Epoch, output));
+        var admission = output[0];
+        var ticket = Assert.IsType<BucketRefreshTicket>(admission.RefreshTicket);
+        var snapshot = Assert.IsType<EventHorizonBucketMembershipSnapshot>(admission.MembershipSnapshot);
+
+        Assert.True(membership.TryCompleteRefresh(bucket, snapshot, ticket, Epoch.AddMilliseconds(1)));
+        Assert.True(bucket.HasValidRepresentation);
+        Assert.Equal(1, bucket.Metrics.AcceptedRefreshes);
+        Assert.Equal(0, bucket.Metrics.RejectedRefreshes);
+    }
+
+    [Fact]
     public void MembershipChangeRejectsAnAlreadyAdmittedCohortSnapshot()
     {
         var horizon = new EventHorizon("Far", 10_000, 1);
@@ -83,6 +104,7 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         var admission = output[0];
         var ticket = Assert.IsType<BucketRefreshTicket>(admission.RefreshTicket);
         var membershipSnapshot = Assert.IsType<EventHorizonBucketMembershipSnapshot>(admission.MembershipSnapshot);
+        Assert.Same(membershipSnapshot, admission.MembershipSnapshot);
 
         membership.Add("cohort:2", bucket);
 
