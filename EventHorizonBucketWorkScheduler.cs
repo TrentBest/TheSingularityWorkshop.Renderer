@@ -69,12 +69,15 @@ public sealed class EventHorizonBucketWorkScheduler
             {
                 // The membership snapshot is intentionally taken only after the bucket admits
                 // work. A concurrent membership change dirties the bucket and invalidates ticket.
-                var members = membership.GetMembers(bucket);
+                var membershipSnapshot = membership.CaptureSnapshot(bucket);
                 destination[i] = new EventHorizonBucketWorkAdmission(
                     bucket,
                     ticket,
-                    members,
-                    CanReuseCachedRepresentation: false);
+                    membershipSnapshot.Members,
+                    CanReuseCachedRepresentation: false)
+                {
+                    MembershipSnapshot = membershipSnapshot
+                };
                 continue;
             }
 
@@ -101,6 +104,13 @@ public readonly record struct EventHorizonBucketWorkAdmission(
     IReadOnlyList<string> Members,
     bool CanReuseCachedRepresentation)
 {
+    /// <summary>
+    /// Gets the exact immutable membership generation used to populate <see cref="Members"/>.
+    /// Supply this snapshot to <see cref="EventHorizonBucketMembershipIndex.TryCompleteRefresh"/>
+    /// when attempting to accept the prepared output.
+    /// </summary>
+    public EventHorizonBucketMembershipSnapshot? MembershipSnapshot { get; init; }
+
     /// <summary>Gets whether this admission requires host preparation.</summary>
     public bool RefreshRequired => RefreshTicket.HasValue;
 
