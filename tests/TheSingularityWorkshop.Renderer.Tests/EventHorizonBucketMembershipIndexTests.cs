@@ -309,6 +309,43 @@ public sealed class EventHorizonBucketMembershipIndexTests
         Assert.Equal(0, bucket.Metrics.RejectedRefreshes);
     }
 
+    [Fact]
+    public void DiagnosticSnapshotPairsMembershipAndBucketStateFromOneCaptureBoundary()
+    {
+        var bucket = Bucket("Population", "Far", 1);
+        var index = new EventHorizonBucketMembershipIndex();
+        index.Add("cohort:1", bucket);
+        bucket.SetSourceRevision(17);
+        Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
+        Assert.True(index.TryCompleteRefresh(bucket, 1, ticket, Epoch.AddMilliseconds(1)));
+
+        var captured = index.CaptureDiagnosticSnapshot(bucket);
+
+        Assert.Equal(1, captured.Membership.Revision);
+        Assert.Equal(new[] { "cohort:1" }, captured.Membership.Members);
+        Assert.Equal(bucket.Id, captured.Membership.BucketId);
+        Assert.Equal(bucket.Id, captured.State.BucketId);
+        Assert.Equal(17, captured.State.SourceRevision);
+        Assert.Equal(17, captured.State.CachedSourceRevision);
+        Assert.True(captured.State.HasValidRepresentation);
+
+        index.Add("cohort:2", bucket);
+        bucket.SetSourceRevision(18);
+
+        Assert.Equal(1, captured.Membership.Revision);
+        Assert.Equal(new[] { "cohort:1" }, captured.Membership.Members);
+        Assert.Equal(17, captured.State.SourceRevision);
+        Assert.Equal(17, captured.State.CachedSourceRevision);
+        Assert.True(captured.State.HasValidRepresentation);
+
+        var later = index.CaptureDiagnosticSnapshot(bucket);
+        Assert.Equal(2, later.Membership.Revision);
+        Assert.Equal(new[] { "cohort:1", "cohort:2" }, later.Membership.Members);
+        Assert.Equal(18, later.State.SourceRevision);
+        Assert.Equal(17, later.State.CachedSourceRevision);
+        Assert.False(later.State.HasValidRepresentation);
+    }
+
     private static EventHorizonBucket Bucket(string name, string horizon, double frequency) =>
         new(name, new EventHorizon(horizon, 100, frequency), frequency);
 
