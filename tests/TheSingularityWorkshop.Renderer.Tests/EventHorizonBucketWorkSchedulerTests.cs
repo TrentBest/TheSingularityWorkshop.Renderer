@@ -28,6 +28,7 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         Assert.True(admission.CanReuseCachedRepresentation);
         Assert.False(admission.RequiresRetry);
         Assert.Empty(admission.Members);
+        Assert.Null(admission.MembershipSnapshot);
         Assert.Equal(checksBeforeAdmission + 1, bucket.Metrics.RefreshChecks);
         Assert.Equal(1, bucket.Metrics.ReuseCount);
     }
