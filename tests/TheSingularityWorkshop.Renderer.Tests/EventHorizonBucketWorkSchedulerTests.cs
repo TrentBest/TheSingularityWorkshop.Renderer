@@ -58,6 +58,9 @@ public sealed class EventHorizonBucketWorkSchedulerTests
         var motionAdmission = output[1];
         Assert.True(geometryAdmission.RefreshRequired);
         Assert.Equal(new[] { "tree:1", "tree:2" }, geometryAdmission.Members);
+        Assert.NotNull(geometryAdmission.MembershipSnapshot);
+        Assert.Equal(geometryAdmission.Members, geometryAdmission.MembershipSnapshot!.Members);
+        Assert.Equal(membership.GetMembershipRevision(geometry), geometryAdmission.MembershipSnapshot.Revision);
         Assert.False(geometryAdmission.CanReuseCachedRepresentation);
         Assert.False(motionAdmission.RefreshRequired);
         Assert.True(motionAdmission.CanReuseCachedRepresentation);
@@ -79,12 +82,19 @@ public sealed class EventHorizonBucketWorkSchedulerTests
             .Admit(horizon, [bucket], membership, Epoch, output));
         var admission = output[0];
         var ticket = Assert.IsType<BucketRefreshTicket>(admission.RefreshTicket);
+        var membershipSnapshot = Assert.IsType<EventHorizonBucketMembershipSnapshot>(admission.MembershipSnapshot);
 
         membership.Add("cohort:2", bucket);
 
         Assert.Equal(new[] { "cohort:1" }, admission.Members);
-        Assert.False(bucket.TryCompleteRefresh(ticket, Epoch.AddMilliseconds(1)));
+        Assert.NotNull(admission.MembershipSnapshot);
+        Assert.False(membership.TryCompleteRefresh(
+            bucket,
+            admission.MembershipSnapshot!,
+            ticket,
+            Epoch.AddMilliseconds(1)));
         Assert.True(bucket.IsRefreshDue(Epoch.AddMilliseconds(1)));
+        Assert.Equal(1, bucket.Metrics.RejectedRefreshes);
     }
 
     [Fact]
