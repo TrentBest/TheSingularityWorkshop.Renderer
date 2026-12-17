@@ -250,6 +250,26 @@ public sealed class EventHorizonBucketMembershipIndex
 
 
 /// <summary>
+/// An immutable diagnostic observation pairing one membership generation with one bucket state.
+/// </summary>
+public sealed class EventHorizonBucketDiagnosticSnapshot
+{
+    internal EventHorizonBucketDiagnosticSnapshot(
+        EventHorizonBucketMembershipSnapshot membership,
+        EventHorizonBucketStateSnapshot state)
+    {
+        Membership = membership;
+        State = state;
+    }
+
+    /// <summary>Gets the immutable membership generation captured with <see cref="State"/>.</summary>
+    public EventHorizonBucketMembershipSnapshot Membership { get; }
+
+    /// <summary>Gets the immutable bucket state captured while membership was held stable.</summary>
+    public EventHorizonBucketStateSnapshot State { get; }
+}
+
+/// <summary>
 /// An immutable, internally consistent snapshot of one bucket's membership generation.
 /// </summary>
 public sealed class EventHorizonBucketMembershipSnapshot
