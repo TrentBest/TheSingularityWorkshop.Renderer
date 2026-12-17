@@ -317,8 +317,9 @@ public sealed class EventHorizonBucketMembershipIndexTests
         var index = new EventHorizonBucketMembershipIndex();
         index.Add("cohort:1", bucket);
         bucket.SetSourceRevision(17);
+        var membership = index.CaptureSnapshot(bucket);
         Assert.True(bucket.TryBeginRefresh(Epoch, out var ticket));
-        Assert.True(index.TryCompleteRefresh(bucket, 1, ticket, Epoch.AddMilliseconds(1)));
+        Assert.True(index.TryCompleteRefresh(bucket, membership, ticket, Epoch.AddMilliseconds(1)));
 
         var captured = index.CaptureDiagnosticSnapshot(bucket);
 
