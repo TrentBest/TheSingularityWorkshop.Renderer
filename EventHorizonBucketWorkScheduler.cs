@@ -7,7 +7,7 @@ namespace TheSingularityWorkshop.Renderer;
 /// Hosts call this once for the buckets belonging to one selected horizon and visual domain.
 /// The caller supplies reusable input and output buffers. Each bucket performs one cadence/validity
 /// check. A valid, not-due bucket reports cache reuse without enumerating or copying its members.
-Only buckets that issue a refresh ticket produce an immutable membership snapshot for preparation;
+/// Only buckets that issue a refresh ticket produce an immutable membership snapshot for preparation;
 /// the admission carries that exact snapshot alongside its member list and refresh ticket so the
 /// host can pass the same generation to the membership-fenced completion gate.
 ///
@@ -41,7 +41,7 @@ public sealed class EventHorizonBucketWorkScheduler
 
         // Validate the complete batch before the first cadence check can mutate bucket state.
         // Bucket collections are intentionally small (one visual domain within one horizon), so
-        // this allocation-free duplicate check keeps the reusable-buffer admission path allocation-free.
+        // this duplicate check itself does not allocate; due membership snapshots are captured only after admission.
         for (var i = 0; i < buckets.Length; i++)
         {
             var bucket = buckets[i] ??
