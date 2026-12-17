@@ -15,6 +15,7 @@ namespace TheSingularityWorkshop.Renderer;
 public sealed class EventHorizonBucketMembershipIndex
 {
     private readonly object _gate = new();
+    private readonly Guid _indexId = Guid.NewGuid();
     private readonly Dictionary<string, EventHorizonBucket> _bucketByMember =
         new(StringComparer.Ordinal);
     private readonly Dictionary<EventHorizonBucket, SortedSet<string>> _membersByBucket = new();
@@ -152,6 +153,7 @@ public sealed class EventHorizonBucketMembershipIndex
                 ? currentMembers.ToArray()
                 : Array.Empty<string>();
             return new EventHorizonBucketMembershipSnapshot(
+                _indexId,
                 bucket.Horizon.Id,
                 bucket.Horizon.Name,
                 bucket.Id,
@@ -178,17 +180,19 @@ public sealed class EventHorizonBucketMembershipIndex
     /// </remarks>
     public bool TryCompleteRefresh(
         EventHorizonBucket bucket,
-        long expectedMembershipRevision,
+        EventHorizonBucketMembershipSnapshot membershipSnapshot,
         BucketRefreshTicket ticket,
         DateTimeOffset completedAt)
     {
         ArgumentNullException.ThrowIfNull(bucket);
-        if (expectedMembershipRevision < 0)
-            throw new ArgumentOutOfRangeException(nameof(expectedMembershipRevision));
+        ArgumentNullException.ThrowIfNull(membershipSnapshot);
 
         lock (_gate)
         {
-            if (_membershipRevisionByBucket.GetValueOrDefault(bucket) != expectedMembershipRevision)
+            if (membershipSnapshot.MembershipIndexId != _indexId ||
+                membershipSnapshot.HorizonId != bucket.Horizon.Id ||
+                membershipSnapshot.BucketId != bucket.Id ||
+                _membershipRevisionByBucket.GetValueOrDefault(bucket) != membershipSnapshot.Revision)
             {
                 bucket.RecordRejectedRefresh();
                 return false;
@@ -275,6 +279,7 @@ public sealed class EventHorizonBucketDiagnosticSnapshot
 public sealed class EventHorizonBucketMembershipSnapshot
 {
     internal EventHorizonBucketMembershipSnapshot(
+        Guid membershipIndexId,
         Guid horizonId,
         string horizonName,
         Guid bucketId,
@@ -282,6 +287,7 @@ public sealed class EventHorizonBucketMembershipSnapshot
         long revision,
         string[] members)
     {
+        MembershipIndexId = membershipIndexId;
         HorizonId = horizonId;
         HorizonName = horizonName;
         BucketId = bucketId;
@@ -289,6 +295,9 @@ public sealed class EventHorizonBucketMembershipSnapshot
         Revision = revision;
         Members = Array.AsReadOnly(members);
     }
+
+    /// <summary>Gets the stable identity of the membership-index instance that captured this snapshot.</summary>
+    public Guid MembershipIndexId { get; }
 
     /// <summary>Gets the stable identity of the containing Event Horizon instance.</summary>
     public Guid HorizonId { get; }
