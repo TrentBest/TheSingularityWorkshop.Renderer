@@ -81,6 +81,7 @@ jobs:
                   {"id": "work-lattice", "title": "Understand selective invalidation", "classification": "architecture-explainer"},
                   {"id": "proof-bench", "title": "Inspect generated CPU/SVG evidence", "classification": "source-backed-artifacts"},
                   {"id": "admission", "title": "See the Event Horizon as a computational gate", "classification": "source-backed-architecture-explainer"},
+                  {"id": "membership-fence", "title": "Follow one cohort snapshot through safe completion", "classification": "source-backed-cpu-contract"},
                   {"id": "observatory", "title": "Resolve overlapping obstructions across sensor channels", "classification": "source-backed-cpu-proof"},
                   {"id": "passage", "title": "Continue to Visualize and the Workshop Archive", "classification": "navigation"}
               ],
@@ -88,6 +89,8 @@ jobs:
                   {"kind": "workflow", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/actions/workflows/build.yml", "claim": "Build, tests, generated artifacts, and package artifact checks"},
                   {"kind": "source-map", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/THEORY_IMPLEMENTATION_MAP.md", "claim": "Public implementation, focused tests, and explicit limitations"},
                   {"kind": "frame-contract", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/docs/PRESENTATION_HANDOFF.md", "claim": "Neutral frame and presentation responsibility boundary"},
+                  {"kind": "membership-fence", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/EventHorizonBucketMembershipIndex.cs", "claim": "Exact index, horizon, bucket, and membership revision validation before refresh acceptance"},
+                  {"kind": "membership-admission", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/EventHorizonBucketWorkSchedulerTests.cs", "claim": "Due admission carries the same immutable cohort snapshot through successful and stale completion tests"},
                   {"kind": "visibility-proof", "url": "https://github.com/TrentBest/TheSingularityWorkshop.Renderer/tree/development/samples/MultiObstructionObservatoryProof", "claim": "Multi-obstruction rectangle union and per-channel visibility policy"}
               ],
               "arrival": {
@@ -173,6 +176,7 @@ jobs:
               "tutorials/computational-horizons.html": [
                   "The horizon is a", "Squared-distance gate", "SelectHorizonSquaredDistance",
                   "Do not open every cohort manifest", "EventHorizonBucketWorkScheduler",
+                  "MembershipSnapshot", "TryCompleteRefresh", "exact immutable membership snapshot",
                   "always-enumerate baseline", "establish a speedup by itself", "prefers-reduced-motion"
               ],
               "tutorials/multi-observer.html": [
