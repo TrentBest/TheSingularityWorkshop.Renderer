@@ -1,13 +1,11 @@
 name: Publish Renderer review site
 
 on:
+  # Rebuild on every development push so source-pinned StoryBuilder metadata,
+  # proof links, and the review artifact cannot lag code-only changes.
   push:
     branches:
       - development
-    paths:
-      - 'site/**'
-      - 'docs/assets/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
     inputs:
       deploy:
