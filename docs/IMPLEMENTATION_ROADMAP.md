@@ -260,6 +260,7 @@ Keep ecological truth separate from the artistic premise: this is intentionally 
 ## Consumer proof: immersive retail observer frames
 
 - [x] Add a bounded retail-shaped contract fixture proving stable storefront/aisle/shelf/product entity identities, distinct observer view inputs, source and opaque revision preservation, and rejection of future-revision resources.
+- [x] Add a retail-shaped candidate → real deterministic policy/target map → pipeline/coordinator → source/observer-provenanced RenderFrame integration test for Near aisle context and Interactive product inspection.
 - [ ] Connect a real SingularityCo-owned scene projection and observer input to the Renderer policy/coordinator; keep retail facts and interactions in SingularityCo.
 - [ ] Prove selected representation transitions from the same captured retail source revision using the actual consumer adapter, including stale source/observer preparation rejection.
 - [ ] Coordinate with Visualize's reusable browser scene path and prove resource identity/lifetime mapping and host composition.
