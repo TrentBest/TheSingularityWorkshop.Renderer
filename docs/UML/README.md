@@ -12,6 +12,7 @@ This folder contains source-backed UML for individual C# files. Every page must 
 | `RenderView.cs` | [RenderView.cs.md](RenderView.cs.md) | Documented |
 | `RendererComputationMachine.cs` | [RendererComputationMachine.cs.md](RendererComputationMachine.cs.md) | Documented |
 | `ObserverPresentationRequest.cs` | [ObserverPresentationRequest.cs.md](ObserverPresentationRequest.cs.md) | Documented |
+| `ObserverPresentationFrame.cs` | [ObserverPresentationFrame.cs.md](ObserverPresentationFrame.cs.md) | Documented |
 | Other production, sample, and test `.cs` files | Not yet documented | Pending |
 
 ## Rules
