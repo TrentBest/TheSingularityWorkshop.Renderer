@@ -34,6 +34,7 @@ This is the map for learning, using, changing, and verifying Renderer. It follow
 - [Representation](REPRESENTATION.md)
 - [Update frequency](UPDATE_FREQUENCY.md)
 - [Obstruction and sensor visibility](OBSTRUCTION_AND_SENSOR_VISIBILITY.md)
+- [Observer presentation modes](OBSERVER_PRESENTATION_MODES.md) — source-revision-bound natural, translucent, cutaway, depth-slice, and thermal/occupancy request contract.
 - [Spatial semantics and affordances](SPATIAL_SEMANTICS_AND_AFFORDANCES.md)
 
 **Understand the computation lifecycle**
