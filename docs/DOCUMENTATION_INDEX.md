@@ -34,7 +34,8 @@ This is the map for learning, using, changing, and verifying Renderer. It follow
 - [Representation](REPRESENTATION.md)
 - [Update frequency](UPDATE_FREQUENCY.md)
 - [Obstruction and sensor visibility](OBSTRUCTION_AND_SENSOR_VISIBILITY.md)
-- [Observer presentation modes](OBSERVER_PRESENTATION_MODES.md) — source-revision-bound natural, translucent, cutaway, depth-slice, and thermal/occupancy request contract.\n- [Observer presentation frame](OBSERVER_PRESENTATION_FRAME.md) — fail-closed binding of presentation intent to an exact source snapshot and observer-provenanced RenderFrame.
+- [Observer presentation modes](OBSERVER_PRESENTATION_MODES.md) — source-revision-bound natural, translucent, cutaway, depth-slice, and thermal/occupancy request contract.
+- [Observer presentation frame](OBSERVER_PRESENTATION_FRAME.md) — fail-closed binding of presentation intent to an exact source snapshot and observer-provenanced RenderFrame.
 - [Spatial semantics and affordances](SPATIAL_SEMANTICS_AND_AFFORDANCES.md)
 
 **Understand the computation lifecycle**
