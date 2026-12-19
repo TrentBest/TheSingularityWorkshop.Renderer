@@ -1,0 +1,119 @@
+using System.Numerics;
+using TheSingularityWorkshop.Renderer;
+using Xunit;
+
+namespace TheSingularityWorkshop.Renderer.Tests;
+
+public sealed class ObserverPresentationFrameTests
+{
+    private static RenderView View => new(Vector3.Zero, Matrix4x4.Identity, Matrix4x4.Identity);
+
+    private static RenderSceneSnapshot Snapshot(
+        string sourceId = "warren-world",
+        long revision = 12,
+        string coordinateFrame = "world-right-handed-y-up",
+        string spatialUnit = "meters") =>
+        new(
+            sourceId,
+            revision,
+            coordinateFrame,
+            spatialUnit,
+            new[]
+            {
+                new RenderSceneEntity(
+                    new RenderEntityId(7001),
+                    "terrain.chunk",
+                    Matrix4x4.Identity,
+                    new RenderResourceId(1),
+                    new RenderResourceId(2),
+                    36,
+                    0,
+                    0,
+                    RendererRepresentation.Near)
+            },
+            new[]
+            {
+                new RenderSceneResource(new RenderResourceId(1), RenderSceneResourceKind.Geometry, revision),
+                new RenderSceneResource(new RenderResourceId(2), RenderSceneResourceKind.Material, revision)
+            },
+            sourceRevisionId: $"world-revision:{revision}");
+
+    private static ObserverPresentationRequest Request(
+        string sourceId = "warren-world",
+        long revision = 12,
+        string coordinateFrame = "world-right-handed-y-up",
+        string spatialUnit = "meters") =>
+        new(
+            "observer:surface-station",
+            sourceId,
+            revision,
+            coordinateFrame,
+            spatialUnit,
+            ObserverPresentationMode.SectionalCutaway,
+            PerceptionChannel.Visible,
+            sectionPlane: new ObservationSectionPlane(Vector3.UnitY, -2));
+
+    [Fact]
+    public void BindsMatchingRequestToFrameWithExactSourceAndObserverProvenance()
+    {
+        var snapshot = Snapshot();
+        var request = Request();
+
+        var presentation = new ObserverPresentationFrame(snapshot, View, request, observerRevision: 8);
+
+        Assert.Same(request, presentation.Request);
+        Assert.Equal("warren-world", presentation.Frame.SourceId);
+        Assert.Equal(12, presentation.Frame.SourceRevision);
+        Assert.Equal("world-revision:12", presentation.Frame.SourceRevisionId);
+        Assert.Equal("observer:surface-station", presentation.Frame.ObserverId);
+        Assert.Equal(8, presentation.Frame.ObserverRevision);
+        Assert.True(presentation.Frame.HasSourceProvenance);
+        Assert.True(presentation.Frame.HasObserverProvenance);
+        Assert.Single(presentation.Frame.Commands);
+        Assert.Equal(new RenderEntityId(7001), presentation.Frame.Commands[0].Entity);
+    }
+
+    [Theory]
+    [InlineData("other-world", 12, "world-right-handed-y-up", "meters")]
+    [InlineData("warren-world", 13, "world-right-handed-y-up", "meters")]
+    [InlineData("warren-world", 12, "world-left-handed-y-up", "meters")]
+    [InlineData("warren-world", 12, "world-right-handed-y-up", "feet")]
+    public void RejectsRequestWhenAnySourceCompatibilityFieldDiffers(
+        string sourceId,
+        long revision,
+        string coordinateFrame,
+        string spatialUnit)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            new ObserverPresentationFrame(Snapshot(), View, Request(sourceId, revision, coordinateFrame, spatialUnit), 8));
+
+        Assert.Contains("does not match", exception.Message);
+    }
+
+    [Fact]
+    public void RejectsNegativeObserverRevision()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ObserverPresentationFrame(Snapshot(), View, Request(), -1));
+    }
+
+    [Fact]
+    public void RejectsNullSnapshotAndRequest()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            new ObserverPresentationFrame(null!, View, Request(), 0));
+        Assert.Throws<ArgumentNullException>(() =>
+            new ObserverPresentationFrame(Snapshot(), View, null!, 0));
+    }
+
+    [Fact]
+    public void PreservesRequestWithoutClaimingGeometryWasModified()
+    {
+        var snapshot = Snapshot();
+        var presentation = new ObserverPresentationFrame(snapshot, View, Request(), 8);
+
+        Assert.Equal(snapshot.Entities[0].Geometry, presentation.Frame.Commands[0].Geometry);
+        Assert.Equal(snapshot.Entities[0].WorldTransform, presentation.Frame.Commands[0].WorldTransform);
+        Assert.Equal(snapshot.Entities[0].IndexCount, presentation.Frame.Commands[0].IndexCount);
+    }
+}
