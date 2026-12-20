@@ -150,6 +150,7 @@ jobs:
               'assets/render-frame-inspector.svg',
               'tutorials/event-horizons.html', 'tutorials/composition.html',
               'tutorials/multi-observer.html',
+              'tutorials/lighting-shadows.html',
               'samples/MultiObstructionObservatoryProof', 'ObstructionVisibility.cs'
           ]
           missing = [item for item in required if item not in page]
