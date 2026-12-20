@@ -66,6 +66,9 @@ The current library contains executable foundations for Event Horizon selection 
 
 ## 🟢 04 See it in a minute
 
+The [Lighting and Shadow Event Horizon proof](samples/LightingShadowHorizonProof/README.md) exercises independent per-horizon lighting/shadow cadence, fixed and moving light-source membership, selective invalidation, and far-cache reuse using the production CPU-side bucket contracts. It is policy/cache evidence—not illumination, shadow-map, GPU, or performance proof.
+
+
 Renderer is a library, not a standalone windowed demo. The quickest source-level proof is to run its tests from a checkout with the .NET 10 SDK:
 
 ~~~bash
