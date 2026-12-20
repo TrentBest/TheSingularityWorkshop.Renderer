@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Keep an active deployment alive while rapid development commits arrive; only the newest pending run is retained.
+  cancel-in-progress: false
 
 jobs:
   build:
