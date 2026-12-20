@@ -116,6 +116,18 @@ The admission is a snapshot, not a lock held across preparation. If membership c
 
 The scheduler still enumerates the supplied bucket collection, does not maintain a spatial index, and does not discover which source events matter. The host must already know the relevant horizon/domain buckets. This is a deterministic work-admission primitive, not proof of population-scale speedup; benchmark bucket checks, member snapshots, allocations, and preparation work against an always-enumerate baseline.
 
+## Lighting and shadow buckets as independent domains
+
+Lighting and Shadows are separate buckets, even when they share one Event Horizon. Give each its own configured cadence, membership index, source revisions, and refresh ticket. A light-source update should invalidate only the derived outputs that declare a dependency on it; it should not rebuild geometry or unrelated horizons.
+
+The [Lighting and Shadow Event Horizon proof](../samples/LightingShadowHorizonProof/README.md) runs this boundary with a fixed perimeter light and two soldiers carrying two headlamps each. Its fixture uses 30 Hz near lighting, 15 Hz near shadows, 2 Hz far lighting, and 0.5 Hz far shadows. These values demonstrate independent configuration; they are not recommended defaults.
+
+The proof also moves one headlamp between horizon cohorts using separate membership indexes for lighting sources and shadow casters. The dependency graph propagates lighting invalidation to the matching shadow bucket. Far caches remain reusable after a near-only source revision, while a genuine horizon crossing invalidates both affected cohorts.
+
+Renderer controls only presentation work admission and cache validity. Physics continues at its authoritative cadence for collision, damage, hazards, and physical state. Visualize owns backend-facing illumination, shadowing, and resource execution.
+
+**Evidence boundary:** the sample proves CPU-side cadence, cache reuse, membership transfer, and selective invalidation. It does not calculate illumination, visibility, geometric occlusion, shadow maps, or GPU performance.
+
 ## Validity, cadence, and safe refresh
 
 Each bucket owns its cadence, dirty reasons, source revision, cache validity, and refresh history. A due refresh does not itself invalidate a valid representation.
