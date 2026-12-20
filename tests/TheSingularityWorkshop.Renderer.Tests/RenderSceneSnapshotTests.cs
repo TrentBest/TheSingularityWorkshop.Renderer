@@ -53,6 +53,9 @@ public sealed class RenderSceneSnapshotTests
         Assert.True(frame.HasSourceProvenance);
         Assert.Equal("city-world", frame.SourceId);
         Assert.Equal(42, frame.SourceRevision);
+        Assert.True(frame.HasSpatialProvenance);
+        Assert.Equal("world-right-handed-y-up", frame.CoordinateFrame);
+        Assert.Equal("meters", frame.SpatialUnit);
         Assert.Equal(2, frame.Commands.Count);
         Assert.Equal(new RenderEntityId(1001), frame.Commands[0].Entity);
         Assert.Equal(new RenderEntityId(1002), frame.Commands[1].Entity);
