@@ -8,6 +8,9 @@ namespace TheSingularityWorkshop.Renderer;
 /// </summary>
 public sealed record ArticulatedPosePartSnapshot
 {
+    /// <summary>Creates a projected part using its source-owned identity and resolved world transform.</summary>
+    /// <param name="partId">Stable identity of the articulated part in the source rig.</param>
+    /// <param name="worldTransform">Already-resolved world transform; Renderer does not compose it again.</param>
     public ArticulatedPosePartSnapshot(string partId, Matrix4x4 worldTransform)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(partId);
@@ -17,7 +20,10 @@ public sealed record ArticulatedPosePartSnapshot
         WorldTransform = worldTransform;
     }
 
+    /// <summary>Gets the source-owned articulated part identity.</summary>
     public string PartId { get; }
+
+    /// <summary>Gets the already-resolved world transform for this part.</summary>
     public Matrix4x4 WorldTransform { get; }
 }
 
