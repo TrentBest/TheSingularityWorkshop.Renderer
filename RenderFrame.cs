@@ -32,7 +32,7 @@ public sealed class RenderFrame
         string sourceId,
         long sourceRevision,
         string? sourceRevisionId = null)
-        : this(view, commands, sourceId, sourceRevision, Array.Empty<RenderImageComposition>(), sourceRevisionId, null, 0, true)
+        : this(view, commands, sourceId, sourceRevision, Array.Empty<RenderImageComposition>(), sourceRevisionId, null, 0, null, null, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
