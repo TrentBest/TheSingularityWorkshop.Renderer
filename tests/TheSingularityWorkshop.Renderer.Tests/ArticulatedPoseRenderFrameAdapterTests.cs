@@ -62,7 +62,12 @@ public sealed class ArticulatedPoseRenderFrameAdapterTests
             "source", 1, "world", "meters", parts,
             new Dictionary<string, ArticulatedPoseRenderBinding>(), Resources()));
 
-        var extra = new Dictionary<string, ArticulatedPoseRenderBinding>(Bindings(), StringComparer.Ordinal);
+        var existing = Bindings();
+        var extra = new Dictionary<string, ArticulatedPoseRenderBinding>(StringComparer.Ordinal)
+        {
+            ["root"] = existing["root"],
+            ["forearm"] = existing["forearm"]
+        };
         Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
             "source", 1, "world", "meters", parts, extra, Resources()));
     }
