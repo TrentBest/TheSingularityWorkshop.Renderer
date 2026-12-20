@@ -177,7 +177,7 @@ jobs:
                   "MembershipSnapshot", "TryCompleteRefresh", "exact immutable membership snapshot",
                   "always-enumerate baseline", "establish a speedup by itself", "prefers-reduced-motion"
               ],
-              "tutorials/multi-observer.html": [
+              "tutorials/lighting-shadows.html": [\n                  "Light is not one", "Near horizon", "Far horizon",\n                  "30 Hz", "15 Hz", "2 Hz", "0.5 Hz",\n                  "Near-only update", "Horizon crossing", "Evidence boundary",\n                  "LightingShadowHorizonProof", "Physics", "Renderer", "Visualize"\n              ],\n              "tutorials/multi-observer.html": [
                   "The Observer's", "1,488", "5,400", "72%", "deterministic fixture",
                   "MultiObserverSceneSnapshotIntegrationTests", "prefers-reduced-motion",
                   "One source. Two stations."
