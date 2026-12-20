@@ -67,6 +67,9 @@ public sealed class ObserverPresentationFrameTests
         Assert.Equal("world-revision:12", presentation.Frame.SourceRevisionId);
         Assert.Equal("observer:surface-station", presentation.Frame.ObserverId);
         Assert.Equal(8, presentation.Frame.ObserverRevision);
+        Assert.Equal("world-right-handed-y-up", presentation.Frame.CoordinateFrame);
+        Assert.Equal("meters", presentation.Frame.SpatialUnit);
+        Assert.True(presentation.Frame.HasSpatialProvenance);
         Assert.True(presentation.Frame.HasSourceProvenance);
         Assert.True(presentation.Frame.HasObserverProvenance);
         Assert.Single(presentation.Frame.Commands);
