@@ -7,7 +7,7 @@ public sealed class RenderFrame
 {
     /// <summary>Creates a frame without source provenance or retained-image compositions.</summary>
     public RenderFrame(RenderView view, IEnumerable<RenderDrawCommand> commands)
-        : this(view, commands, null, 0, Array.Empty<RenderImageComposition>(), null, null, 0, true)
+        : this(view, commands, null, 0, Array.Empty<RenderImageComposition>(), null, null, 0, null, null, true)
     {
     }
 
@@ -16,7 +16,7 @@ public sealed class RenderFrame
         RenderView view,
         IEnumerable<RenderDrawCommand> commands,
         IEnumerable<RenderImageComposition> imageCompositions)
-        : this(view, commands, null, 0, imageCompositions, null, null, 0, true)
+        : this(view, commands, null, 0, imageCompositions, null, null, 0, null, null, true)
     {
     }
 
@@ -45,7 +45,7 @@ public sealed class RenderFrame
         long sourceRevision,
         IEnumerable<RenderImageComposition> imageCompositions,
         string? sourceRevisionId = null)
-        : this(view, commands, sourceId, sourceRevision, imageCompositions, sourceRevisionId, null, 0, true)
+        : this(view, commands, sourceId, sourceRevision, imageCompositions, sourceRevisionId, null, 0, null, null, true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
     }
