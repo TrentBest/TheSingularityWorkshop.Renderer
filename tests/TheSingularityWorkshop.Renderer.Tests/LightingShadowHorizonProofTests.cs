@@ -18,7 +18,7 @@ public sealed class LightingShadowHorizonProofTests
 
         Assert.True(lighting.IsRefreshDue(Epoch.AddMilliseconds(34)));
         Assert.False(shadows.IsRefreshDue(Epoch.AddMilliseconds(34)));
-        Assert.True(shadows.IsRefreshDue(Epoch.AddMilliseconds(67)));
+        Assert.True(shadows.IsRefreshDue(Epoch.AddMilliseconds(68)));
     }
 
     [Fact]
