@@ -295,9 +295,10 @@ public sealed class RenderSceneSnapshot
         }
 
         return observerId is null
-            ? new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions, SourceRevisionId)
+            ? new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions,
+                CoordinateFrame, SpatialUnit, SourceRevisionId)
             : new RenderFrame(view, commands, SourceId, SourceRevision, _imageCompositions,
-                observerId, observerRevision, SourceRevisionId);
+                observerId, observerRevision, CoordinateFrame, SpatialUnit, SourceRevisionId);
     }
 
     private static void RequireResource(
