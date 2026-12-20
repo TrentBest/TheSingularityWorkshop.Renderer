@@ -67,7 +67,7 @@ The Light Foundry includes two Renderer-owned tutorial chapters with stable rout
 - [Renderer Composition](../site/tutorials/composition.html) — observer selection, Event Horizon buckets, dependency-aware refresh, and the neutral RenderFrame handoff.
 - [Computational Horizons](../site/tutorials/computational-horizons.html) — squared-distance admission, bucket-level cadence/reuse, immutable cohort snapshots, and the limits of the current performance evidence.
 
-The Pages build validates both chapters and their referenced exhibits. A successful artifact build is not a deployment; use the repository's explicit manual deployment gate.
+Every push to `development` now runs the same fail-closed Pages build, validates both chapters and their referenced exhibits, and deploys the resulting review site through the shared CiAi Pages publisher. Manual dispatch remains available as an explicit opt-in rerun. A successful artifact build alone is not a deployment; check the deploy job's conclusion before sharing the preview.
 
 ## 05 — Choose your next step
 
