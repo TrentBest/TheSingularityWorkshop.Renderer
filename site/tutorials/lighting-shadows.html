@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="A source-backed Renderer proof of independent lighting and shadow budgets across Event Horizons.">
+<title>Light and Shadow Budgets — Renderer Light Foundry</title>
+<style>
+:root{color-scheme:dark;--bg:#070c15;--panel:#101b2b;--line:#30465e;--ink:#edf6ff;--muted:#a9bbcf;--cyan:#69e2ef;--violet:#b8a4ff;--gold:#f5cf83;--green:#86e2b6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#18324c 0,transparent 55%),var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 32px));margin:auto;padding:28px 0 64px}a{color:var(--cyan);text-underline-offset:3px}a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+nav{display:flex;gap:16px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);font-size:.85rem}header{padding:56px 0 32px}.eyebrow{text-transform:uppercase;letter-spacing:.2em;color:var(--cyan);font-size:.72rem;font-weight:800}h1{font-size:clamp(2.7rem,7vw,5.7rem);letter-spacing:-.07em;line-height:.95;margin:14px 0 20px;max-width:900px}h1 em{color:var(--cyan);font-style:normal}.lead{font-size:1.2rem;color:#c9d8e7;max-width:780px}.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0}.card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#14243a,#0c1523);padding:20px;min-width:0}.card h2{margin:0 0 12px;font-size:1.05rem}.bucket{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #2a4058}.bucket strong{display:block}.bucket small{color:var(--muted)}.rate{font:800 1.15rem ui-monospace,monospace;color:var(--cyan)}.rate.shadow{color:var(--violet)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.node{border:1px solid var(--line);border-radius:10px;padding:14px;background:#0d1827}.node b{display:block;color:var(--gold);margin-bottom:5px}.node span{font-size:.85rem;color:var(--muted)}
+.callout{border-left:3px solid var(--green);padding:12px 16px;background:#10251f;margin:22px 0}.warning{border-left-color:var(--gold);background:#292315}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.button{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:9px 13px;text-decoration:none;background:#122238;font-weight:700}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.1em}
+footer{border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.8rem;margin-top:42px}
+@media(max-width:700px){.grid,.flow{grid-template-columns:1fr}header{padding-top:36px}main{width:min(100% - 24px,1080px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Tutorial navigation"><a href="../index.html">← Light Foundry</a><a href="event-horizons.html">Event Horizons</a><a href="composition.html">Composition</a><a href="multi-observer.html">Observer's Edge</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.Visualize">Visualize</a></nav>
+<header>
+<div class="eyebrow">Renderer / Source-backed CPU contract</div>
+<h1>Light is not one <em>indivisible update.</em></h1>
+<p class="lead">A horizon can retain its geometry while its lights change. A shadow cache can remain valid while a moving light list is rebuilt—or be refreshed independently when a light or occluder actually changes.</p>
+<p class="muted">This lab follows the first deterministic lighting/shadow bucket proof in Renderer. It is a runnable CPU-side contract demonstration, not a live GPU scene.</p>
+</header>
+<section class="grid" aria-label="Illustrative horizon cadence">
+<article class="card"><h2>Near horizon · inspectable detail</h2>
+<div class="bucket"><div><strong>Lighting</strong><small>Local sources and derived contributions</small></div><span class="rate">30 Hz</span></div>
+<div class="bucket"><div><strong>Shadows</strong><small>Independent visibility/shadow cache</small></div><span class="rate shadow">15 Hz</span></div>
+</article>
+<article class="card"><h2>Far horizon · reusable representation</h2>
+<div class="bucket"><div><strong>Lighting</strong><small>Reduced or aggregated light cohort</small></div><span class="rate">2 Hz</span></div>
+<div class="bucket"><div><strong>Shadows</strong><small>Lower-cadence shadow representation</small></div><span class="rate shadow">0.5 Hz</span></div>
+</article>
+</section>
+<p class="muted">These rates are deliberately chosen fixture inputs, not global defaults or measured optima. Each Event Horizon can define its own policy.</p>
+<section>
+<h2>One source change. Only its dependents go dirty.</h2>
+<div class="flow">
+<div class="node"><b>Physics</b><span>Owns physical causes, authoritative observations, and simulation cadence.</span></div>
+<div class="node"><b>Renderer</b><span>Admits visual bucket work, tracks revisions, and selects cache reuse.</span></div>
+<div class="node"><b>Visualize</b><span>Owns backend-facing illumination, shadow execution, and visual resources.</span></div>
+</div>
+<div class="callout"><strong>Near-only update:</strong> a changed near light-source revision invalidates near Lighting and its declared dependent Shadows bucket. Far Lighting and Shadows remain valid and reusable.</div>
+<div class="callout warning"><strong>Horizon crossing:</strong> when a headlamp moves from Near to Far, separate membership indexes transfer its lighting-source and shadow-caster membership. Both affected cohorts become dirty; unrelated buckets do not.</div>
+</section>
+<section class="card">
+<h2>What the proof actually runs</h2>
+<table>
+<thead><tr><th>Scenario</th><th>Expected contract behavior</th></tr></thead>
+<tbody>
+<tr><td>Fixed perimeter light + two soldiers with two headlamps each</td><td>Stable source IDs tracked independently for lighting and shadow membership</td></tr>
+<tr><td>Near light source revision changes</td><td>Near Lighting and dependent Shadows invalidated; far caches remain reusable</td></tr>
+<tr><td>One headlamp crosses horizons</td><td>Near and Far Lighting/Shadow cohorts invalidated through membership and dependency contracts</td></tr>
+<tr><td>Refresh cadence at 100 ms</td><td>Near work due; far cached representation still reusable</td></tr>
+</tbody>
+</table>
+<div class="links">
+<a class="button" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/tree/development/samples/LightingShadowHorizonProof">Open runnable sample</a>
+<a class="button" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/blob/development/tests/TheSingularityWorkshop.Renderer.Tests/LightingShadowHorizonProofTests.cs">Inspect regression tests</a>
+<a class="button" href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/6">Follow Renderer lighting issue</a>
+</div>
+</section>
+<div class="callout warning"><strong>Evidence boundary:</strong> this proof demonstrates deterministic CPU-side cadence, cache reuse, membership transfer, and selective invalidation. It does not calculate source geometry, illumination, visibility, occlusion, shadow maps, shader output, or GPU performance. Most importantly, presentation throttling never throttles authoritative Physics work such as collision, damage, or hazard evaluation.</div>
+<footer>Light Foundry · Development source of truth · <a href="https://github.com/TrentBest/TheSingularityWorkshop.Renderer">Renderer repository</a></footer>
+</main>
+</body>
+</html>
