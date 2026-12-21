@@ -159,20 +159,6 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
         });
 
-        // A camera/observer revision change against the same source must invalidate A's
-        // observer-relative representation and stamp the replacement frame with revision 2.
-        var movedA = BuildObserverFrame(
-            sourceV2, observerA, "observer-A-revision", new Vector3(0, 0, 0),
-            observerRevision: 2, Epoch.AddMilliseconds(25));
-        AssertFrameProvenance(sourceV2, movedA.Frame, "observer-A-revision", 2);
-        Assert.All(movedA.Evaluations, evaluation =>
-        {
-            Assert.True(evaluation.RefreshRequired);
-            Assert.Equal(BucketDirtyReason.ObserverChanged,
-                evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.ObserverChanged);
-            Assert.Equal(3, evaluation.Bucket.Metrics.AcceptedRefreshes);
-        });
-
         // Once each observer has completed revision-8 work, each may reuse only its own
         // valid cache. Reuse by A cannot satisfy or increment B's buckets.
         var reusedA = BuildObserverFrame(
@@ -197,6 +183,21 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             Assert.True(evaluation.CanReuseCachedRepresentation);
             Assert.Equal(1, evaluation.Bucket.Metrics.ReuseCount);
         });
+
+        // A camera/observer revision change against the same source must invalidate A's
+        // observer-relative representation and stamp the replacement frame with revision 2.
+        var movedA = BuildObserverFrame(
+            sourceV2, observerA, "observer-A-revision", new Vector3(0, 0, 0),
+            observerRevision: 2, Epoch.AddMilliseconds(25));
+        AssertFrameProvenance(sourceV2, movedA.Frame, "observer-A-revision", 2);
+        Assert.All(movedA.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.Equal(BucketDirtyReason.ObserverChanged,
+                evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.ObserverChanged);
+            Assert.Equal(3, evaluation.Bucket.Metrics.AcceptedRefreshes);
+        });
+
     }
 
     private static RenderSceneSnapshot CreateSourceSnapshot(long sourceRevision = 7)
