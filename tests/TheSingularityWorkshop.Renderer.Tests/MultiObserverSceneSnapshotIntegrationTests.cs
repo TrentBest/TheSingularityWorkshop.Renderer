@@ -30,11 +30,11 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         var observerA = CreateObserver("observer-A", source.Entities);
         var observerB = CreateObserver("observer-B", source.Entities);
 
-        var firstA = BuildObserverFrame(source, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch);
-        var firstB = BuildObserverFrame(source, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch);
+        var firstA = BuildObserverFrame(source, observerA, "observer-A", new Vector3(0, 0, 0), observerRevision: 1, Epoch);
+        var firstB = BuildObserverFrame(source, observerB, "observer-B", new Vector3(60, 0, 0), observerRevision: 1, Epoch);
 
-        AssertFrameProvenance(source, firstA.Frame);
-        AssertFrameProvenance(source, firstB.Frame);
+        AssertFrameProvenance(source, firstA.Frame, "observer-A", 1);
+        AssertFrameProvenance(source, firstB.Frame, "observer-B", 1);
         Assert.Equal(source.Entities.Select(entity => entity.Entity),
             firstA.Frame.Commands.Select(command => command.Entity));
         Assert.Equal(source.Entities.Select(entity => entity.Entity),
@@ -89,9 +89,9 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         // A second evaluation inside every bucket's cadence window must reuse A's own
         // cached outputs. It must not accidentally reuse B's observer-relative result.
         var reusedA = BuildObserverFrame(
-            source, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(10));
+            source, observerA, "observer-A", new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(10));
 
-        AssertFrameProvenance(source, reusedA.Frame);
+        AssertFrameProvenance(source, reusedA.Frame, "observer-A", 1);
         Assert.Equal(firstA.Frame.Commands.Select(command => command.Representation),
             reusedA.Frame.Commands.Select(command => command.Representation));
         Assert.All(reusedA.Evaluations, evaluation =>
@@ -118,23 +118,23 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         using var observerB = CreateObserver("observer-B-revision", sourceV1.Entities);
 
         var initialA = BuildObserverFrame(
-            sourceV1, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch);
+            sourceV1, observerA, "observer-A-revision", new Vector3(0, 0, 0), observerRevision: 1, Epoch);
         var initialB = BuildObserverFrame(
-            sourceV1, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch);
+            sourceV1, observerB, "observer-B-revision", new Vector3(60, 0, 0), observerRevision: 1, Epoch);
 
-        AssertFrameProvenance(sourceV1, initialA.Frame);
-        AssertFrameProvenance(sourceV1, initialB.Frame);
+        AssertFrameProvenance(sourceV1, initialA.Frame, "observer-A-revision", 1);
+        AssertFrameProvenance(sourceV1, initialB.Frame, "observer-B-revision", 1);
 
         // The producer advances the authoritative source. Entity identities remain stable,
         // but both observer caches must reject their previous revision as current output.
         var sourceV2 = CreateSourceSnapshot(sourceRevision: 8);
         var refreshedA = BuildObserverFrame(
-            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
+            sourceV2, observerA, "observer-A-revision", new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
         var refreshedB = BuildObserverFrame(
-            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
+            sourceV2, observerB, "observer-B-revision", new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(20));
 
-        AssertFrameProvenance(sourceV2, refreshedA.Frame);
-        AssertFrameProvenance(sourceV2, refreshedB.Frame);
+        AssertFrameProvenance(sourceV2, refreshedA.Frame, "observer-A-revision", 1);
+        AssertFrameProvenance(sourceV2, refreshedB.Frame, "observer-B-revision", 1);
         Assert.Equal(sourceV1.Entities.Select(entity => entity.Entity),
             refreshedA.Frame.Commands.Select(command => command.Entity));
         Assert.Equal(sourceV1.Entities.Select(entity => entity.Entity),
@@ -159,10 +159,24 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             Assert.Equal(0, evaluation.Bucket.Metrics.ReuseCount);
         });
 
+        // A camera/observer revision change against the same source must invalidate A's
+        // observer-relative representation and stamp the replacement frame with revision 2.
+        var movedA = BuildObserverFrame(
+            sourceV2, observerA, "observer-A-revision", new Vector3(0, 0, 0),
+            observerRevision: 2, Epoch.AddMilliseconds(25));
+        AssertFrameProvenance(sourceV2, movedA.Frame, "observer-A-revision", 2);
+        Assert.All(movedA.Evaluations, evaluation =>
+        {
+            Assert.True(evaluation.RefreshRequired);
+            Assert.Equal(BucketDirtyReason.ObserverChanged,
+                evaluation.Bucket.Metrics.ObservedInvalidationReasons & BucketDirtyReason.ObserverChanged);
+            Assert.Equal(3, evaluation.Bucket.Metrics.AcceptedRefreshes);
+        });
+
         // Once each observer has completed revision-8 work, each may reuse only its own
         // valid cache. Reuse by A cannot satisfy or increment B's buckets.
         var reusedA = BuildObserverFrame(
-            sourceV2, observerA, new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
+            sourceV2, observerA, "observer-A-revision", new Vector3(0, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
         Assert.All(reusedA.Evaluations, evaluation =>
         {
             Assert.False(evaluation.RefreshRequired);
@@ -176,7 +190,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
         });
 
         var reusedB = BuildObserverFrame(
-            sourceV2, observerB, new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
+            sourceV2, observerB, "observer-B-revision", new Vector3(60, 0, 0), observerRevision: 1, Epoch.AddMilliseconds(30));
         Assert.All(reusedB.Evaluations, evaluation =>
         {
             Assert.False(evaluation.RefreshRequired);
@@ -248,6 +262,7 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
     private static ObserverFrame BuildObserverFrame(
         RenderSceneSnapshot source,
         ObserverRepresentationCoordinator observer,
+        string observerId,
         Vector3 observerPosition,
         long observerRevision,
         DateTimeOffset now)
@@ -303,14 +318,24 @@ public sealed class MultiObserverSceneSnapshotIntegrationTests
             source.Resources,
             source.ImageCompositions);
 
-        return new ObserverFrame(observerSnapshot.CreateFrame(view), evaluations);
+        return new ObserverFrame(observerSnapshot.CreateFrame(view, observerId, observerRevision), evaluations);
     }
 
-    private static void AssertFrameProvenance(RenderSceneSnapshot source, RenderFrame frame)
+    private static void AssertFrameProvenance(
+        RenderSceneSnapshot source,
+        RenderFrame frame,
+        string observerId,
+        long observerRevision)
     {
         Assert.True(frame.HasSourceProvenance);
         Assert.Equal(source.SourceId, frame.SourceId);
         Assert.Equal(source.SourceRevision, frame.SourceRevision);
+        Assert.True(frame.HasObserverProvenance);
+        Assert.Equal(observerId, frame.ObserverId);
+        Assert.Equal(observerRevision, frame.ObserverRevision);
+        Assert.True(frame.HasSpatialProvenance);
+        Assert.Equal(source.CoordinateFrame, frame.CoordinateFrame);
+        Assert.Equal(source.SpatialUnit, frame.SpatialUnit);
     }
 
     private static string BucketName(RenderEntityId entity) => $"entity-{entity.Value}";
