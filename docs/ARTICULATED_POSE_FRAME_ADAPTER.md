@@ -4,25 +4,36 @@ The Renderer-owned `ArticulatedPoseRenderFrameAdapter` bridges an already-resolv
 
 ## Boundary
 
-The source domain (for example, Gestures) projects each resolved node into `ArticulatedPosePartSnapshot`:
+The source domain (for example, Gestures) projects each resolved node into `ArticulatedPosePartSnapshot` values and packages them in an immutable `ArticulatedPoseSnapshot`:
 - `PartId` is the exact source-owned articulated part key.
 - `WorldTransform` is the already-composed world matrix.
+- `ArticulatedPoseSnapshot.SourceId`, `SourceRevision`, and optional `SourceRevisionId` identify the authoritative source revision against which the pose was evaluated.
 - `ArticulatedPoseRenderBinding` supplies the caller-owned semantic entity/part identity, semantic role, geometry/material/instance resources, draw range, and representation.
 
-The adapter copies the world matrix verbatim. It does not apply the local transform again, derive geometry, create resources, manufacture semantic IDs, or select representation policy.
+The adapter copies each world matrix verbatim. It does not apply the local transform again, derive geometry, create resources, manufacture semantic IDs, or select representation policy. The pose snapshot copies its input sequence into an immutable ordered collection.
 
-## Provenance
+## Revision-coherence fence
 
-`CreateSnapshot` requires the authoritative source ID, monotonic revision, coordinate frame, spatial unit, and resource catalog. An opaque source revision token may accompany the numeric revision. `CreateFrame` additionally requires the host-supplied observer ID and observer revision and stamps both onto the returned `RenderFrame`.
+The caller supplies two independently sourced claims:
+1. The authoritative scene source identity, numeric revision, and optional opaque revision token.
+2. The articulated pose envelope's source identity, numeric revision, and optional opaque token, stamped by the pose producer for the revision it evaluated.
 
-Missing or unused part mappings are rejected. Duplicate articulated part IDs are rejected. Duplicate semantic entity parts are validated by `RenderSceneSnapshot`, which requires explicit unique `RenderEntityPartId` values when one semantic entity expands into multiple draw parts. Resource kinds, ranges, and matrices are validated by the existing Renderer contracts.
+Before creating any `RenderSceneSnapshot` or `RenderFrame`, Renderer requires:
+- source IDs to match using ordinal comparison;
+- numeric source revisions to match exactly;
+- opaque revision tokens to match exactly, including null-versus-present.
+
+A stale numeric revision, a different source identity, or a mismatched opaque token throws `ArgumentException`. Renderer does not coerce, synthesize, hash, normalize, or replace revision tokens. The same exact token is then carried into the scene snapshot and resulting frame.
+
+This is a coherence check, not proof that the pose producer truthfully evaluated the pose against the declared revision. The integration caller must bind the pose envelope to the revision supplied by the authoritative source; Renderer enforces equality at the final projection boundary.
 
 ## Ownership
 
-- Gestures (or another source domain) owns procedural motion and parent-to-world kinematic resolution.
-- The source/scene provider owns semantic identities, source revision, resource IDs, geometry, and materials.
+- Gestures (or another source domain) owns procedural motion, parent-to-world kinematic resolution, and the pose-side source revision stamp.
+- The authoritative scene provider owns scene identity/revision and resource catalog provenance.
+- The integration caller binds the evaluated pose to the authoritative revision it consumed.
 - The host owns observer identity, view matrices, and observer revision.
-- Renderer owns this projection adapter and its frame contract.
+- Renderer owns the revision equality fence and neutral scene/frame projection.
 - Visualize owns resource resolution and backend manifestation.
 - Physics owns achieved physical state; this adapter makes no physical-achievement claim.
 
