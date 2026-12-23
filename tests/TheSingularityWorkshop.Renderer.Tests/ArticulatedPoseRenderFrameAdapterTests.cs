@@ -26,20 +26,29 @@ public sealed class ArticulatedPoseRenderFrameAdapterTests
         new(new RenderResourceId(3), RenderSceneResourceKind.Geometry, 7)
     ];
 
+    private static ArticulatedPoseSnapshot Pose(
+        long revision = 7,
+        string? revisionId = "pose-revision:7/12",
+        string sourceId = "gestures:actor-7",
+        Matrix4x4? rootWorld = null,
+        Matrix4x4? forearmWorld = null) =>
+        new(sourceId, revision,
+        [
+            new("root", rootWorld ?? Matrix4x4.Identity),
+            new("forearm", forearmWorld ?? Matrix4x4.Identity)
+        ], revisionId);
+
     [Fact]
     public void CopiesResolvedWorldMatricesAndPreservesCallerIdentityAndProvenance()
     {
         var rootWorld = Matrix4x4.CreateScale(2) * Matrix4x4.CreateTranslation(10, 0, 0);
         var forearmWorld = Matrix4x4.CreateRotationZ(MathF.PI / 2) * Matrix4x4.CreateTranslation(12, 0, 0);
+        var pose = Pose(rootWorld: rootWorld, forearmWorld: forearmWorld);
 
         var frame = ArticulatedPoseRenderFrameAdapter.CreateFrame(
             View, "observer:quest-left-eye", 19,
             "gestures:actor-7", 7, "world-right-handed-y-up", "meters",
-            [
-                new("root", rootWorld),
-                new("forearm", forearmWorld)
-            ],
-            Bindings(), Resources(), "pose-revision:7/12");
+            pose, Bindings(), Resources(), "pose-revision:7/12");
 
         Assert.Equal("gestures:actor-7", frame.SourceId);
         Assert.Equal(7, frame.SourceRevision);
@@ -54,12 +63,41 @@ public sealed class ArticulatedPoseRenderFrameAdapterTests
     }
 
     [Fact]
-    public void RejectsMissingAndUnusedBindings()
+    public void RejectsPoseEvaluatedAgainstStaleNumericSourceRevision()
     {
-        var parts = new[] { new ArticulatedPosePartSnapshot("root", Matrix4x4.Identity) };
+        Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
+            "gestures:actor-7", 8, "world", "meters",
+            Pose(revision: 7), Bindings(), Resources(), "pose-revision:7/12"));
+    }
+
+    [Fact]
+    public void RejectsMismatchedOpaqueRevisionTokenWithoutRewritingIt()
+    {
+        var pose = Pose(revisionId: "pose-revision:7/12");
 
         Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
-            "source", 1, "world", "meters", parts,
+            "gestures:actor-7", 7, "world", "meters",
+            pose, Bindings(), Resources(), "pose-revision:7/13"));
+
+        Assert.Equal("pose-revision:7/12", pose.SourceRevisionId);
+    }
+
+    [Fact]
+    public void RejectsPoseFromAnotherAuthoritativeSource()
+    {
+        Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
+            "gestures:actor-8", 7, "world", "meters",
+            Pose(), Bindings(), Resources(), "pose-revision:7/12"));
+    }
+
+    [Fact]
+    public void RejectsMissingAndUnusedBindings()
+    {
+        var pose = new ArticulatedPoseSnapshot("source", 1,
+            [new ArticulatedPosePartSnapshot("root", Matrix4x4.Identity)]);
+
+        Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
+            "source", 1, "world", "meters", pose,
             new Dictionary<string, ArticulatedPoseRenderBinding>(), Resources()));
 
         var existing = Bindings();
@@ -69,17 +107,17 @@ public sealed class ArticulatedPoseRenderFrameAdapterTests
             ["forearm"] = existing["forearm"]
         };
         Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
-            "source", 1, "world", "meters", parts, extra, Resources()));
+            "source", 1, "world", "meters", pose, extra, Resources()));
     }
 
     [Fact]
     public void RejectsDuplicatePosePartIdsAndDuplicateSemanticPartMappings()
     {
-        var duplicatePose = new[]
-        {
-            new ArticulatedPosePartSnapshot("root", Matrix4x4.Identity),
-            new ArticulatedPosePartSnapshot("root", Matrix4x4.Identity)
-        };
+        var duplicatePose = new ArticulatedPoseSnapshot("source", 1,
+        [
+            new("root", Matrix4x4.Identity),
+            new("root", Matrix4x4.Identity)
+        ]);
         Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
             "source", 1, "world", "meters", duplicatePose, Bindings(), Resources()));
 
@@ -90,12 +128,12 @@ public sealed class ArticulatedPoseRenderFrameAdapterTests
             ["forearm"] = new(new RenderEntityId(100), "creature", new RenderResourceId(3),
                 new RenderResourceId(2), 24, 0, 0, RendererRepresentation.Near)
         };
+        var pose = new ArticulatedPoseSnapshot("source", 1,
+        [
+            new("root", Matrix4x4.Identity),
+            new("forearm", Matrix4x4.Identity)
+        ]);
         Assert.Throws<ArgumentException>(() => ArticulatedPoseRenderFrameAdapter.CreateSnapshot(
-            "source", 1, "world", "meters",
-            [
-                new("root", Matrix4x4.Identity),
-                new("forearm", Matrix4x4.Identity)
-            ],
-            duplicateSemanticPart, Resources()));
+            "source", 1, "world", "meters", pose, duplicateSemanticPart, Resources()));
     }
 }
