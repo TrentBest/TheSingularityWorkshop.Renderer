@@ -9,8 +9,6 @@ namespace TheSingularityWorkshop.Renderer;
 public sealed record ArticulatedPosePartSnapshot
 {
     /// <summary>Creates a projected part using its source-owned identity and resolved world transform.</summary>
-    /// <param name="partId">Stable identity of the articulated part in the source rig.</param>
-    /// <param name="worldTransform">Already-resolved world transform; Renderer does not compose it again.</param>
     public ArticulatedPosePartSnapshot(string partId, Matrix4x4 worldTransform)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(partId);
@@ -25,6 +23,53 @@ public sealed record ArticulatedPosePartSnapshot
 
     /// <summary>Gets the already-resolved world transform for this part.</summary>
     public Matrix4x4 WorldTransform { get; }
+}
+
+/// <summary>
+/// Immutable articulated pose projection with independently sourced provenance.
+/// The pose producer stamps the source identity/revision it evaluated against; Renderer
+/// compares these values with the authoritative scene revision before creating a snapshot.
+/// </summary>
+public sealed class ArticulatedPoseSnapshot
+{
+    private readonly IReadOnlyList<ArticulatedPosePartSnapshot> _parts;
+
+    /// <summary>Creates a pose snapshot bound to the source revision against which it was evaluated.</summary>
+    public ArticulatedPoseSnapshot(
+        string sourceId,
+        long sourceRevision,
+        IEnumerable<ArticulatedPosePartSnapshot> parts,
+        string? sourceRevisionId = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+        ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
+        if (sourceRevisionId is not null && string.IsNullOrWhiteSpace(sourceRevisionId))
+            throw new ArgumentException("A source revision identifier cannot be empty or whitespace.", nameof(sourceRevisionId));
+        ArgumentNullException.ThrowIfNull(parts);
+
+        var snapshot = parts.ToArray();
+        if (snapshot.Length == 0)
+            throw new ArgumentException("At least one articulated pose part is required.", nameof(parts));
+        if (snapshot.Any(part => part is null))
+            throw new ArgumentException("Articulated pose parts cannot contain null entries.", nameof(parts));
+
+        SourceId = sourceId;
+        SourceRevision = sourceRevision;
+        SourceRevisionId = sourceRevisionId;
+        _parts = Array.AsReadOnly(snapshot);
+    }
+
+    /// <summary>Gets the source identity against which the pose was evaluated.</summary>
+    public string SourceId { get; }
+
+    /// <summary>Gets the numeric source revision against which the pose was evaluated.</summary>
+    public long SourceRevision { get; }
+
+    /// <summary>Gets the exact opaque source-native revision token, when supplied.</summary>
+    public string? SourceRevisionId { get; }
+
+    /// <summary>Gets the immutable ordered articulated part projection.</summary>
+    public IReadOnlyList<ArticulatedPosePartSnapshot> Parts => _parts;
 }
 
 /// <summary>
@@ -47,18 +92,21 @@ public sealed record ArticulatedPoseRenderBinding(
 
 /// <summary>
 /// Projects an engine-neutral articulated pose into Renderer scene/frame contracts.
-/// The caller (for example, Gestures) supplies the resolved pose as part IDs and world matrices,
-/// plus source-owned semantic/resource mappings. This keeps Renderer independent of Gestures.
+/// The caller (for example, Gestures) supplies the resolved pose and the revision against
+/// which it was evaluated. Renderer remains independent of Gestures.
 /// </summary>
 public static class ArticulatedPoseRenderFrameAdapter
 {
-    /// <summary>Builds a source-revision-bound scene snapshot from already-resolved world transforms.</summary>
+    /// <summary>
+    /// Builds a source-revision-bound scene snapshot only when the pose provenance exactly
+    /// matches the authoritative scene source identity, numeric revision, and opaque token.
+    /// </summary>
     public static RenderSceneSnapshot CreateSnapshot(
         string sourceId,
         long sourceRevision,
         string coordinateFrame,
         string spatialUnit,
-        IEnumerable<ArticulatedPosePartSnapshot> parts,
+        ArticulatedPoseSnapshot pose,
         IReadOnlyDictionary<string, ArticulatedPoseRenderBinding> bindings,
         IEnumerable<RenderSceneResource> resources,
         string? sourceRevisionId = null)
@@ -67,22 +115,24 @@ public static class ArticulatedPoseRenderFrameAdapter
         ArgumentOutOfRangeException.ThrowIfNegative(sourceRevision);
         ArgumentException.ThrowIfNullOrWhiteSpace(coordinateFrame);
         ArgumentException.ThrowIfNullOrWhiteSpace(spatialUnit);
-        ArgumentNullException.ThrowIfNull(parts);
+        ArgumentNullException.ThrowIfNull(pose);
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(resources);
 
-        var partSnapshot = parts.ToArray();
-        if (partSnapshot.Any(part => part is null))
-            throw new ArgumentException("Articulated pose parts cannot contain null entries.", nameof(parts));
-        if (partSnapshot.Length == 0)
-            throw new ArgumentException("At least one articulated pose part is required.", nameof(parts));
+        if (!StringComparer.Ordinal.Equals(pose.SourceId, sourceId))
+            throw new ArgumentException("The articulated pose source identity does not match the authoritative scene source.", nameof(pose));
+        if (pose.SourceRevision != sourceRevision)
+            throw new ArgumentException("The articulated pose was evaluated against a different numeric source revision.", nameof(pose));
+        if (!StringComparer.Ordinal.Equals(pose.SourceRevisionId, sourceRevisionId))
+            throw new ArgumentException("The articulated pose opaque revision token does not match the authoritative scene revision token.", nameof(pose));
 
+        var partSnapshot = pose.Parts;
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var entities = new List<RenderSceneEntity>(partSnapshot.Length);
+        var entities = new List<RenderSceneEntity>(partSnapshot.Count);
         foreach (var part in partSnapshot)
         {
             if (!seen.Add(part.PartId))
-                throw new ArgumentException($"Duplicate articulated part identity '{part.PartId}'.", nameof(parts));
+                throw new ArgumentException($"Duplicate articulated part identity '{part.PartId}'.", nameof(pose));
             if (!bindings.TryGetValue(part.PartId, out var binding))
                 throw new ArgumentException($"No render binding was supplied for articulated part '{part.PartId}'.", nameof(bindings));
 
@@ -104,7 +154,7 @@ public static class ArticulatedPoseRenderFrameAdapter
                 binding.PartId));
         }
 
-        if (bindings.Count != partSnapshot.Length)
+        if (bindings.Count != partSnapshot.Count)
             throw new ArgumentException("Render bindings must match the articulated pose parts exactly; unused mappings are not accepted.", nameof(bindings));
 
         return new RenderSceneSnapshot(
@@ -117,7 +167,7 @@ public static class ArticulatedPoseRenderFrameAdapter
             sourceRevisionId);
     }
 
-    /// <summary>Builds a frame while preserving source revision and host-supplied observer provenance.</summary>
+    /// <summary>Builds a frame after validating pose/source coherence and preserving host observer provenance.</summary>
     public static RenderFrame CreateFrame(
         RenderView view,
         string observerId,
@@ -126,14 +176,14 @@ public static class ArticulatedPoseRenderFrameAdapter
         long sourceRevision,
         string coordinateFrame,
         string spatialUnit,
-        IEnumerable<ArticulatedPosePartSnapshot> parts,
+        ArticulatedPoseSnapshot pose,
         IReadOnlyDictionary<string, ArticulatedPoseRenderBinding> bindings,
         IEnumerable<RenderSceneResource> resources,
         string? sourceRevisionId = null)
     {
         var snapshot = CreateSnapshot(
             sourceId, sourceRevision, coordinateFrame, spatialUnit,
-            parts, bindings, resources, sourceRevisionId);
+            pose, bindings, resources, sourceRevisionId);
         return snapshot.CreateFrame(view, observerId, observerRevision);
     }
 }
