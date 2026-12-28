@@ -119,4 +119,58 @@ public sealed class ObserverPresentationFrameTests
         Assert.Equal(snapshot.Entities[0].WorldTransform, presentation.Frame.Commands[0].WorldTransform);
         Assert.Equal(snapshot.Entities[0].IndexCount, presentation.Frame.Commands[0].IndexCount);
     }
+
+    [Fact]
+    public void NaturalCutawayAndThermalModesPreserveTheSameAuthoritativeScene()
+    {
+        var snapshot = Snapshot();
+        var originalEntities = snapshot.Entities.ToArray();
+        var originalResources = snapshot.Resources.ToArray();
+
+        var naturalRequest = new ObserverPresentationRequest(
+            "observer:surface-station", "warren-world", 12,
+            "world-right-handed-y-up", "meters",
+            ObserverPresentationMode.NaturalOpaque, PerceptionChannel.Visible);
+
+        var cutawayRequest = new ObserverPresentationRequest(
+            "observer:surface-station", "warren-world", 12,
+            "world-right-handed-y-up", "meters",
+            ObserverPresentationMode.SectionalCutaway, PerceptionChannel.PenetratingSensor,
+            sectionPlane: new ObservationSectionPlane(Vector3.UnitY, -2));
+
+        var thermalRequest = new ObserverPresentationRequest(
+            "observer:surface-station", "warren-world", 12,
+            "world-right-handed-y-up", "meters",
+            ObserverPresentationMode.ThermalOccupancyOverlay, PerceptionChannel.Thermal);
+
+        var natural = new ObserverPresentationFrame(snapshot, View, naturalRequest, observerRevision: 8);
+        var cutaway = new ObserverPresentationFrame(snapshot, View, cutawayRequest, observerRevision: 8);
+        var thermal = new ObserverPresentationFrame(snapshot, View, thermalRequest, observerRevision: 8);
+
+        Assert.Equal(ObserverPresentationMode.NaturalOpaque, natural.Request.Mode);
+        Assert.Equal(ObserverPresentationMode.SectionalCutaway, cutaway.Request.Mode);
+        Assert.Equal(ObserverPresentationMode.ThermalOccupancyOverlay, thermal.Request.Mode);
+
+        // Modes are observer-facing metadata here. Geometry clipping, sensor derivation,
+        // layer composition, and pixel differences belong to the downstream presentation path.
+        Assert.Equal(originalEntities, snapshot.Entities);
+        Assert.Equal(originalResources, snapshot.Resources);
+        Assert.Equal(natural.Frame.Commands.Count, cutaway.Frame.Commands.Count);
+        Assert.Equal(natural.Frame.Commands.Count, thermal.Frame.Commands.Count);
+
+        var sourceCommand = natural.Frame.Commands[0];
+        foreach (var frame in new[] { cutaway.Frame, thermal.Frame })
+        {
+            var command = frame.Commands[0];
+            Assert.Equal(sourceCommand.Entity, command.Entity);
+            Assert.Equal(sourceCommand.Geometry, command.Geometry);
+            Assert.Equal(sourceCommand.Material, command.Material);
+            Assert.Equal(sourceCommand.WorldTransform, command.WorldTransform);
+            Assert.Equal(sourceCommand.IndexCount, command.IndexCount);
+            Assert.Equal(sourceCommand.Representation, command.Representation);
+            Assert.Equal(snapshot.SourceId, frame.SourceId);
+            Assert.Equal(snapshot.SourceRevision, frame.SourceRevision);
+            Assert.Equal(snapshot.SourceRevisionId, frame.SourceRevisionId);
+        }
+    }
 }
