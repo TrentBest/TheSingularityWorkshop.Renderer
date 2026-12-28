@@ -123,7 +123,35 @@ public sealed class ObserverPresentationFrameTests
     [Fact]
     public void NaturalCutawayAndThermalModesPreserveTheSameAuthoritativeScene()
     {
-        var snapshot = Snapshot();
+        var semanticRoles = new[]
+        {
+            "terrain.surface",
+            "terrain.stratum",
+            "warren.tunnel",
+            "warren.chamber",
+            "warren.entrance",
+            "warren.occupant"
+        };
+        var entities = semanticRoles.Select((role, index) =>
+            new RenderSceneEntity(
+                new RenderEntityId((ulong)(7100 + index)),
+                role,
+                Matrix4x4.CreateTranslation(index, -index * 0.5f, 0),
+                new RenderResourceId((ulong)(101 + index)),
+                new RenderResourceId((ulong)(201 + index)),
+                36 + index * 6,
+                0,
+                0,
+                RendererRepresentation.Near)).ToArray();
+        var resources = Enumerable.Range(0, semanticRoles.Length)
+            .SelectMany(index => new[]
+            {
+                new RenderSceneResource(new RenderResourceId((ulong)(101 + index)), RenderSceneResourceKind.Geometry, 12),
+                new RenderSceneResource(new RenderResourceId((ulong)(201 + index)), RenderSceneResourceKind.Material, 12)
+            }).ToArray();
+        var snapshot = new RenderSceneSnapshot(
+            "warren-world", 12, "world-right-handed-y-up", "meters",
+            entities, resources, sourceRevisionId: "world-revision:12");
         var originalEntities = snapshot.Entities.ToArray();
         var originalResources = snapshot.Resources.ToArray();
 
@@ -151,26 +179,32 @@ public sealed class ObserverPresentationFrameTests
         Assert.Equal(ObserverPresentationMode.SectionalCutaway, cutaway.Request.Mode);
         Assert.Equal(ObserverPresentationMode.ThermalOccupancyOverlay, thermal.Request.Mode);
 
-        // Modes are observer-facing metadata here. Geometry clipping, sensor derivation,
-        // layer composition, and pixel differences belong to the downstream presentation path.
+        // This deterministic fixture spans surface, geology, tunnel, chamber, entrance,
+        // and occupant identities. Modes remain observer-facing metadata here. Geometry
+        // clipping, sensor derivation, layer composition, and pixel differences belong downstream.
+        Assert.Equal(semanticRoles, snapshot.Entities.Select(entity => entity.SemanticRole));
         Assert.Equal(originalEntities, snapshot.Entities);
         Assert.Equal(originalResources, snapshot.Resources);
+        Assert.Equal(semanticRoles.Length, natural.Frame.Commands.Count);
         Assert.Equal(natural.Frame.Commands.Count, cutaway.Frame.Commands.Count);
         Assert.Equal(natural.Frame.Commands.Count, thermal.Frame.Commands.Count);
 
-        var sourceCommand = natural.Frame.Commands[0];
-        foreach (var frame in new[] { cutaway.Frame, thermal.Frame })
+        for (var index = 0; index < natural.Frame.Commands.Count; index++)
         {
-            var command = frame.Commands[0];
-            Assert.Equal(sourceCommand.Entity, command.Entity);
-            Assert.Equal(sourceCommand.Geometry, command.Geometry);
-            Assert.Equal(sourceCommand.Material, command.Material);
-            Assert.Equal(sourceCommand.WorldTransform, command.WorldTransform);
-            Assert.Equal(sourceCommand.IndexCount, command.IndexCount);
-            Assert.Equal(sourceCommand.Representation, command.Representation);
-            Assert.Equal(snapshot.SourceId, frame.SourceId);
-            Assert.Equal(snapshot.SourceRevision, frame.SourceRevision);
-            Assert.Equal(snapshot.SourceRevisionId, frame.SourceRevisionId);
+            var sourceCommand = natural.Frame.Commands[index];
+            foreach (var frame in new[] { cutaway.Frame, thermal.Frame })
+            {
+                var command = frame.Commands[index];
+                Assert.Equal(sourceCommand.Entity, command.Entity);
+                Assert.Equal(sourceCommand.Geometry, command.Geometry);
+                Assert.Equal(sourceCommand.Material, command.Material);
+                Assert.Equal(sourceCommand.WorldTransform, command.WorldTransform);
+                Assert.Equal(sourceCommand.IndexCount, command.IndexCount);
+                Assert.Equal(sourceCommand.Representation, command.Representation);
+                Assert.Equal(snapshot.SourceId, frame.SourceId);
+                Assert.Equal(snapshot.SourceRevision, frame.SourceRevision);
+                Assert.Equal(snapshot.SourceRevisionId, frame.SourceRevisionId);
+            }
         }
     }
 }
