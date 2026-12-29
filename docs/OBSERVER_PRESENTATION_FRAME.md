@@ -22,7 +22,7 @@ Construction fails closed unless all four source compatibility fields match exac
 3. coordinate-frame identity;
 4. spatial unit.
 
-The resulting RenderFrame carries the snapshot's source identity, monotonic and opaque revision tokens, the request's observer identity plus the host-supplied observer revision, and the snapshot's coordinate-frame identity and spatial unit. Stable entity/part identities and resource references are preserved by the existing snapshot-to-frame path. Spatial provenance is carried on the frame itself so a downstream adapter receiving only RenderFrame does not have to retain the wrapper or reconstruct coordinate semantics from a consumer convention. Legacy manually constructed frames remain valid but report no spatial provenance.
+The resulting RenderFrame carries the snapshot's source identity, monotonic and opaque revision tokens, the request's observer identity plus the host-supplied observer revision, and the snapshot's coordinate-frame identity and spatial unit. Stable entity/part identities, source-defined semantic roles, and resource references are preserved by the snapshot-to-frame path. `RenderDrawCommand.SemanticRole` is optional for legacy commands but is populated from every `RenderSceneEntity` projection, so downstream consumers do not have to infer domain roles from resource IDs or geometry. Spatial provenance is carried on the frame itself so a downstream adapter receiving only RenderFrame does not have to retain the wrapper or reconstruct coordinate semantics from a consumer convention. Legacy manually constructed frames remain valid but report no spatial provenance.
 
 ## What this proves
 
