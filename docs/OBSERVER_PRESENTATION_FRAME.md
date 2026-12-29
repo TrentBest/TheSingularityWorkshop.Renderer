@@ -60,6 +60,8 @@ A small host integration test should:
 - repeat with an observer revision advance and prove the old candidate is rejected;
 - prove downstream fan-out does not alter frame identity or provenance.
 
+`ObserverPresentationFrameTests.CommittedHorizonCandidateAndPresentationFrameShareTheExactSourceObserverPair` now exercises the cross-contract boundary: a prepared Horizon candidate is committed against the same source/observer pair carried by the resulting presentation frame, and a subsequent observer revision advance prevents an old candidate from being promoted.
+
 This is a host integration acceptance recipe, not a claim that Renderer owns the host's observer capture or that a specific AnyApp/GUI composition is already present in this repository.
 
 ## What this does not do
