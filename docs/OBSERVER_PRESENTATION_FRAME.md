@@ -64,6 +64,14 @@ A small host integration test should:
 
 This is a host integration acceptance recipe, not a claim that Renderer owns the host's observer capture or that a specific AnyApp/GUI composition is already present in this repository.
 
+### Cross-repository consumer evidence
+
+The host-side path is now exercised by the Bunnies native frame producer on `development` at [`c7aee08`](https://github.com/TrentBest/SingularityBunnies/commit/c7aee0882df8dd97e590ada2464ea9250767f150). Its `RabbitSceneSnapshotFactory` projects immutable population snapshots into Renderer scene snapshots; `RabbitRendererFrameProducer` composes the projection with `ObserverPresentationRequest` / `ObserverPresentationFrame`, preserving explicit host view matrices, observer revisions, source revisions, and revision tokens. The corresponding [Bunnies issue #8](https://github.com/TrentBest/SingularityBunnies/issues/8) records the live-frame delivery seam and its current limits.
+
+The downstream Visualize browser-submission contract has an optional per-instance `identityMap` sidecar carrying entity ID, part ID, and Renderer representation. Its exporter emits the map only when every instance slot is covered exactly once by an unambiguous one-instance command; incomplete, overlapping, or grouped coverage omits it. The Visualize implementation and tests are tracked in [Visualize issue #64](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/64). This is the correct consumer boundary for identity-preserving batching; Renderer should continue to supply stable semantic identities and representation decisions rather than own browser serialization or batching.
+
+These cross-repository proofs establish a native snapshot → Renderer presentation frame → Visualize submission path and a bounded live-frame delivery seam. They do **not** establish a fully migrated Bunnies root exhibit, continuous native simulation hosting in the browser, actual underground triangle clipping, thermal derivation, or a completed multi-layer habitat scene. Those remain explicit downstream acceptance work.
+
 ## What this does not do
 
 This is not a cutaway renderer. It does not clip triangles, extract section caps, filter geometry by depth, blend translucent ground, derive thermal/occupancy values, composite layers, schedule GPU work, or emit pixels. The frame remains a neutral list of source-backed draw commands and retained-image references plus source spatial metadata. Visualize and the authoritative domain adapters still own those downstream operations.
