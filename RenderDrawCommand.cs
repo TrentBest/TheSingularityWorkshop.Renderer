@@ -18,10 +18,13 @@ public readonly record struct RenderDrawCommand
         int instanceCount = 1,
         int firstInstance = 0,
         RenderEntityId entity = default,
-        RenderEntityPartId partId = default)
+        RenderEntityPartId partId = default,
+        string? semanticRole = null)
     {
         if (!geometry.IsValid)
             throw new ArgumentException("A valid geometry resource is required.", nameof(geometry));
+        if (semanticRole is not null && string.IsNullOrWhiteSpace(semanticRole))
+            throw new ArgumentException("A semantic role cannot be empty or whitespace.", nameof(semanticRole));
         if (!material.IsValid)
             throw new ArgumentException("A valid material resource is required.", nameof(material));
         if (!RenderMatrixValidation.IsFinite(worldTransform))
@@ -52,6 +55,7 @@ public readonly record struct RenderDrawCommand
         FirstInstance = firstInstance;
         Entity = entity;
         PartId = partId;
+        SemanticRole = semanticRole;
     }
 
     /// <summary>Gets whether this value contains a valid resource, transform, range, and representation.</summary>
@@ -95,4 +99,7 @@ public readonly record struct RenderDrawCommand
     /// <summary>Gets the optional stable draw-part identity within the semantic entity.</summary>
     /// <remarks>Required to distinguish commands when one semantic entity expands to multiple scene-snapshot parts.</remarks>
     public RenderEntityPartId PartId { get; }
+    /// <summary>Gets the optional source-defined semantic role carried from a scene snapshot.</summary>
+    /// <remarks>Null for legacy commands that were not created from a semantic scene projection.</remarks>
+    public string? SemanticRole { get; }
 }
