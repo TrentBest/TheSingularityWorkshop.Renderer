@@ -276,4 +276,41 @@ public sealed class ObserverPresentationFrameTests
         Assert.Equal(natural.ObserverRevision, cutaway.ObserverRevision);
     }
 
+
+    [Fact]
+    public void CommittedHorizonCandidateAndPresentationFrameShareTheExactSourceObserverPair()
+    {
+        var snapshot = Snapshot();
+        var handoff = new HorizonRepresentationHandoff(
+            new HorizonRepresentation("far-initial", "Far", 12, 8, true, true)
+            {
+                SourceId = snapshot.SourceId
+            });
+        handoff.Stage(new HorizonRepresentation("near-ready", "Near", 12, 8, true, true)
+        {
+            SourceId = snapshot.SourceId
+        });
+
+        Assert.True(handoff.TryCommit(currentSourceRevision: snapshot.SourceRevision, currentObserverRevision: 8));
+        var committed = handoff.Snapshot.Current;
+        var presentation = new ObserverPresentationFrame(snapshot, View, Request(), observerRevision: 8);
+
+        Assert.Equal(snapshot.SourceId, committed.SourceId);
+        Assert.Equal(snapshot.SourceRevision, committed.SourceRevision);
+        Assert.Equal(presentation.Frame.SourceId, committed.SourceId);
+        Assert.Equal(presentation.Frame.SourceRevision, committed.SourceRevision);
+        Assert.Equal(presentation.Frame.ObserverId, "observer:surface-station");
+        Assert.Equal(presentation.Frame.ObserverRevision, committed.ObserverRevision);
+        Assert.Equal("world-revision:12", presentation.Frame.SourceRevisionId);
+
+        // A later observer revision invalidates the old prepared candidate; it cannot be
+        // promoted and then mislabeled as a frame for the newer observer view.
+        handoff.Stage(new HorizonRepresentation("next-candidate", "Near", 12, 8, true, true)
+        {
+            SourceId = snapshot.SourceId
+        });
+        Assert.False(handoff.TryCommit(currentSourceRevision: 12, currentObserverRevision: 9));
+        Assert.Equal("near-ready", handoff.Snapshot.Current.Id);
+        Assert.Equal(8, handoff.Snapshot.Current.ObserverRevision);
+    }
 }
