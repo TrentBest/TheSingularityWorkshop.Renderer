@@ -207,4 +207,73 @@ public sealed class ObserverPresentationFrameTests
             }
         }
     }
+
+    [Fact]
+    public void PreservesMultiPartAndInstancedSubjectIdentityAcrossObserverModes()
+    {
+        var entityId = new RenderEntityId(7200);
+        var instanceResource = new RenderResourceId(303);
+        var entities = new[]
+        {
+            new RenderSceneEntity(
+                entityId, "warren.occupant",
+                Matrix4x4.CreateTranslation(0, -3, 0),
+                new RenderResourceId(301), new RenderResourceId(302),
+                36, 0, 0, RendererRepresentation.Near,
+                instanceResource, instanceCount: 2, firstInstance: 0,
+                partId: new RenderEntityPartId(1)),
+            new RenderSceneEntity(
+                entityId, "warren.occupant",
+                Matrix4x4.CreateTranslation(0, -3, 0),
+                new RenderResourceId(304), new RenderResourceId(302),
+                24, 36, 0, RendererRepresentation.Near,
+                instanceResource, instanceCount: 2, firstInstance: 2,
+                partId: new RenderEntityPartId(2))
+        };
+        var resources = new[]
+        {
+            new RenderSceneResource(new RenderResourceId(301), RenderSceneResourceKind.Geometry, 12),
+            new RenderSceneResource(new RenderResourceId(302), RenderSceneResourceKind.Material, 12),
+            new RenderSceneResource(instanceResource, RenderSceneResourceKind.InstanceData, 12),
+            new RenderSceneResource(new RenderResourceId(304), RenderSceneResourceKind.Geometry, 12)
+        };
+        var snapshot = new RenderSceneSnapshot(
+            "warren-world", 12, "world-right-handed-y-up", "meters",
+            entities, resources, sourceRevisionId: "world-revision:12");
+        var naturalRequest = new ObserverPresentationRequest(
+            "observer:surface-station", "warren-world", 12,
+            "world-right-handed-y-up", "meters",
+            ObserverPresentationMode.NaturalOpaque, PerceptionChannel.Visible);
+        var cutawayRequest = new ObserverPresentationRequest(
+            "observer:surface-station", "warren-world", 12,
+            "world-right-handed-y-up", "meters",
+            ObserverPresentationMode.SectionalCutaway, PerceptionChannel.PenetratingSensor,
+            sectionPlane: new ObservationSectionPlane(Vector3.UnitY, -2));
+
+        var natural = new ObserverPresentationFrame(snapshot, View, naturalRequest, 8).Frame;
+        var cutaway = new ObserverPresentationFrame(snapshot, View, cutawayRequest, 8).Frame;
+
+        Assert.Equal(2, natural.Commands.Count);
+        Assert.Equal(2, cutaway.Commands.Count);
+        for (var index = 0; index < natural.Commands.Count; index++)
+        {
+            var expected = natural.Commands[index];
+            var actual = cutaway.Commands[index];
+            Assert.Equal(entityId, actual.Entity);
+            Assert.Equal(new RenderEntityPartId((ulong)(index + 1)), actual.PartId);
+            Assert.Equal(expected.PartId, actual.PartId);
+            Assert.Equal(expected.Geometry, actual.Geometry);
+            Assert.Equal(expected.Material, actual.Material);
+            Assert.Equal(instanceResource, actual.Instances);
+            Assert.Equal(2, actual.InstanceCount);
+            Assert.Equal(index * 2, actual.FirstInstance);
+            Assert.Equal(expected.IndexCount, actual.IndexCount);
+            Assert.Equal(expected.Representation, actual.Representation);
+        }
+        Assert.Equal(snapshot.SourceRevision, cutaway.SourceRevision);
+        Assert.Equal(snapshot.SourceRevisionId, cutaway.SourceRevisionId);
+        Assert.Equal(natural.ObserverId, cutaway.ObserverId);
+        Assert.Equal(natural.ObserverRevision, cutaway.ObserverRevision);
+    }
+
 }
