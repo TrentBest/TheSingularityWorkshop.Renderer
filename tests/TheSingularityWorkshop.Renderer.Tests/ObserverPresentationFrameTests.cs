@@ -183,6 +183,7 @@ public sealed class ObserverPresentationFrameTests
         // and occupant identities. Modes remain observer-facing metadata here. Geometry
         // clipping, sensor derivation, layer composition, and pixel differences belong downstream.
         Assert.Equal(semanticRoles, snapshot.Entities.Select(entity => entity.SemanticRole));
+        Assert.Equal(semanticRoles, natural.Frame.Commands.Select(command => command.SemanticRole));
         Assert.Equal(originalEntities, snapshot.Entities);
         Assert.Equal(originalResources, snapshot.Resources);
         Assert.Equal(semanticRoles.Length, natural.Frame.Commands.Count);
@@ -196,6 +197,7 @@ public sealed class ObserverPresentationFrameTests
             {
                 var command = frame.Commands[index];
                 Assert.Equal(sourceCommand.Entity, command.Entity);
+                Assert.Equal(sourceCommand.SemanticRole, command.SemanticRole);
                 Assert.Equal(sourceCommand.Geometry, command.Geometry);
                 Assert.Equal(sourceCommand.Material, command.Material);
                 Assert.Equal(sourceCommand.WorldTransform, command.WorldTransform);
@@ -260,6 +262,7 @@ public sealed class ObserverPresentationFrameTests
             var expected = natural.Commands[index];
             var actual = cutaway.Commands[index];
             Assert.Equal(entityId, actual.Entity);
+            Assert.Equal("warren.occupant", actual.SemanticRole);
             Assert.Equal(new RenderEntityPartId((ulong)(index + 1)), actual.PartId);
             Assert.Equal(expected.PartId, actual.PartId);
             Assert.Equal(expected.Geometry, actual.Geometry);
