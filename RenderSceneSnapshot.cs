@@ -291,7 +291,7 @@ public sealed class RenderSceneSnapshot
                 entity.Geometry, entity.Material, entity.WorldTransform,
                 entity.IndexCount, entity.FirstIndex, entity.BaseVertex,
                 entity.Representation, entity.Instances, entity.InstanceCount,
-                entity.FirstInstance, entity.Entity, entity.PartId);
+                entity.FirstInstance, entity.Entity, entity.PartId, entity.SemanticRole);
         }
 
         return observerId is null
