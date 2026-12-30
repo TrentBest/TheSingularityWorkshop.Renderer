@@ -281,7 +281,7 @@ public sealed class ObserverPresentationFrameTests
 
 
     [Fact]
-    public void CommittedHorizonCandidateAndPresentationFrameShareTheExactSourceObserverPair()
+    public void IndependentlyCommittedCandidateAndPresentationFrameExposeMatchingProvenance()
     {
         var snapshot = Snapshot();
         var handoff = new HorizonRepresentationHandoff(
@@ -298,6 +298,8 @@ public sealed class ObserverPresentationFrameTests
         var committed = handoff.Snapshot.Current;
         var presentation = new ObserverPresentationFrame(snapshot, View, Request(), observerRevision: 8);
 
+        // This test checks that independently created artifacts expose matching provenance.
+        // It does not bind the committed candidate to the frame or prove atomic host publication.
         Assert.Equal(snapshot.SourceId, committed.SourceId);
         Assert.Equal(snapshot.SourceRevision, committed.SourceRevision);
         Assert.Equal(presentation.Frame.SourceId, committed.SourceId);
