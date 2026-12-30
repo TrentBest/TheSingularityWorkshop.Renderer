@@ -56,7 +56,7 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
 
         Assert.False(near.Bucket.TryCompleteRefresh(staleTicket, movedAt.AddMilliseconds(2)));
         Assert.False(handoff.TryCommit(sourceRevision, 3));
-        AssertFrame(handoff.Snapshot.Current, RendererRepresentation.Distant);
+        AssertSelectionAndIndependentCommandFixture(handoff.Snapshot.Current, RendererRepresentation.Distant);
 
         handoff.Stage(Candidate("near-3", RepresentationTarget.Near, 3, ready: false));
         Assert.True(movedAgain.Bucket.TryCompleteRefresh(currentTicket, movedAt.AddMilliseconds(3)));
