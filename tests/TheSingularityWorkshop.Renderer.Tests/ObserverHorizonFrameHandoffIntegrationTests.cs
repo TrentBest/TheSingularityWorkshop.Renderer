@@ -7,7 +7,7 @@ namespace TheSingularityWorkshop.Renderer.Tests;
 public sealed class ObserverHorizonFrameHandoffIntegrationTests
 {
     [Fact]
-    public void ObserverMovementRejectsStalePreparationAndKeepsOneVisibleFrameCommand()
+    public void ObserverMovementRejectsStalePreparationAndRetainsLastCommittedHorizonSelection()
     {
         const string sourceId = "integration-subject";
         const long sourceRevision = 1;
@@ -39,12 +39,12 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
         var distant = coordinator.Evaluate(50, sourceRevision, 1, epoch);
         var distantTicket = Assert.IsType<BucketRefreshTicket>(distant.RefreshTicket);
         handoff.Stage(Candidate("distant", RepresentationTarget.Distant, 1, ready: false));
-        AssertFrame(handoff.Snapshot.Current, RendererRepresentation.Semantic);
+        AssertSelectionAndIndependentCommandFixture(handoff.Snapshot.Current, RendererRepresentation.Semantic);
 
         Assert.True(distant.Bucket.TryCompleteRefresh(distantTicket, epoch.AddMilliseconds(1)));
         Assert.True(handoff.UpdatePending("distant", true, true, 1));
         Assert.True(handoff.TryCommit(sourceRevision, 1));
-        AssertFrame(handoff.Snapshot.Current, RendererRepresentation.Distant);
+        AssertSelectionAndIndependentCommandFixture(handoff.Snapshot.Current, RendererRepresentation.Distant);
 
         var movedAt = epoch.AddSeconds(1);
         var near = coordinator.Evaluate(10, sourceRevision, 2, movedAt);
@@ -62,7 +62,7 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
         Assert.True(movedAgain.Bucket.TryCompleteRefresh(currentTicket, movedAt.AddMilliseconds(3)));
         Assert.True(handoff.UpdatePending("near-3", true, true, 3));
         Assert.True(handoff.TryCommit(sourceRevision, 3));
-        AssertFrame(handoff.Snapshot.Current, RendererRepresentation.Near);
+        AssertSelectionAndIndependentCommandFixture(handoff.Snapshot.Current, RendererRepresentation.Near);
     }
 
     [Fact]
@@ -100,8 +100,10 @@ public sealed class ObserverHorizonFrameHandoffIntegrationTests
             SourceId = "integration-subject"
         };
 
-    private static void AssertFrame(HorizonRepresentation selected, RendererRepresentation expected)
+    private static void AssertSelectionAndIndependentCommandFixture(HorizonRepresentation selected, RendererRepresentation expected)
     {
+        // The command below is an independent fixture. This helper validates the selected
+        // horizon and basic command construction separately; it does not bind them together.
         var command = new RenderDrawCommand(
             new RenderResourceId(1),
             new RenderResourceId(2),
